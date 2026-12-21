@@ -1,0 +1,2064 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DBuddy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --chrome-1:#f1f4ec;--chrome-2:#cfd6c7;--chrome-3:#bcc4b3;--edge:#8a9482;--edge-2:#6f7a68;--hi:#fff;
+  --ink:#1e2a1b;--ink-2:#55604f;
+  --lime:#93d553;--lime-2:#5fae2b;--lime-deep:#3a8619;--lime-ink:#1f4a0d;
+  --lcd-1:#dbe8bd;--lcd-2:#b8cc8f;--lcd-ink:#243219;--lcd-dim:#5b6e45;
+  --row:#fff;--row-alt:#f1f5ec;--grid:#dfe5d8;--sel:#2f6e17;--sel-ink:#fff;
+  --amber:#d28a17;--red:#b8382a;--blue:#2c6fb4;--bc:#1c7c97;
+  --ui:Tahoma,Verdana,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:11px/1.35 var(--ui);color:var(--ink);background:var(--chrome-2);display:flex;flex-direction:column;overflow:hidden;user-select:none}
+input,textarea,select,button{font:inherit;color:inherit}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--lime-2);outline-offset:1px}
+
+/* ---------- title bar ---------- */
+#titlebar{height:30px;display:flex;align-items:center;gap:8px;padding:0 0 0 10px;
+  background:linear-gradient(#5a6b52,#3a4834 55%,#2f3b2a);color:#eaf3df;--wails-draggable:drag;
+  border-bottom:1px solid #1c2418;box-shadow:inset 0 1px #ffffff2a}
+#titlebar .orb{width:16px;height:16px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 35% 30%,#f4ffe4 0 14%,var(--lime) 30%,var(--lime-deep) 75%,#1f4a0d);
+  box-shadow:0 0 0 1px #0006,0 1px 2px #0008}
+#titlebar .name{font-weight:700;font-size:12px;letter-spacing:.2px;text-shadow:0 1px #000a}
+#titlebar .sub{color:#b9c8ad;font-size:11px}
+#titlebar .grow{flex:1;align-self:stretch}
+.tb-btn{--wails-draggable:no-drag;width:34px;height:30px;border:0;background:none;color:#dfe8d6;cursor:default;font-size:13px}
+.tb-btn:hover{background:#ffffff1f}.tb-btn.x:hover{background:#c2412f;color:#fff}
+.tb-btn svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:1.3}
+#gear{width:auto;padding:0 10px;font-size:11px}
+
+/* ---------- toolbar with the LCD ---------- */
+#toolbar{display:flex;align-items:center;gap:14px;padding:9px 14px;flex:none;
+  background:linear-gradient(var(--chrome-1),var(--chrome-2) 70%,var(--chrome-3));
+  border-bottom:1px solid var(--edge);box-shadow:inset 0 1px var(--hi)}
+.transport{display:flex;align-items:center;gap:6px}
+.round{width:34px;height:34px;border-radius:50%;border:1px solid #4d5847;cursor:pointer;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 18%,#fff 0 18%,transparent 46%),linear-gradient(#f6f8f3,#c3cbbb);
+  box-shadow:0 1px 2px #0005,inset 0 -2px 3px #0002}
+.round:active{background:linear-gradient(#b9c2b0,#e5eadf);box-shadow:inset 0 1px 3px #0006}
+.round svg{width:14px;height:14px;fill:#2c3627}
+.round.big{width:46px;height:46px;border-color:#2b5b14;
+  background:radial-gradient(circle at 50% 16%,#fbffef 0 16%,transparent 48%),radial-gradient(circle at 50% 100%,#c8ff8c,transparent 60%),linear-gradient(var(--lime),var(--lime-deep))}
+.round.big svg{width:18px;height:18px;fill:#123406}
+.round.big:active{background:linear-gradient(var(--lime-deep),var(--lime))}
+
+#lcd{flex:1;min-width:280px;height:54px;border-radius:7px;padding:5px 12px 6px;position:relative;
+  background:linear-gradient(var(--lcd-1),var(--lcd-2));color:var(--lcd-ink);
+  border:1px solid #6d7d58;box-shadow:inset 0 1px 3px #3f512a66,0 1px var(--hi);display:grid;grid-template-rows:auto auto 1fr;overflow:hidden}
+#lcd::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:7px;
+  background:linear-gradient(#ffffff55,transparent 45%)}
+#lcdTitle{font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-align:center}
+#lcdTitle span{display:inline-block}
+#lcdTitle.scroll span{animation:marquee 14s linear infinite;padding-left:100%}
+@keyframes marquee{to{transform:translateX(-100%)}}
+#lcdSub{font-size:11px;color:var(--lcd-dim);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcd-time{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;font:16px/1 VT323,monospace}
+.lcd-time span:last-child{text-align:right}
+#seek{height:7px;border-radius:4px;background:#8ea36a66;box-shadow:inset 0 1px 1px #3f512a88;position:relative;cursor:pointer}
+#seekFill{position:absolute;inset:0 auto 0 0;width:0;border-radius:4px;background:linear-gradient(#55702f,#2f4517)}
+#seekKnob{position:absolute;top:50%;width:11px;height:11px;margin:-6px 0 0 -6px;left:0;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#fff,#9aa48c);border:1px solid #3d4a30}
+
+.vol{margin-left:4px;display:flex;align-items:center;gap:6px;color:var(--ink-2)}
+.vol input{width:84px;accent-color:var(--lime-deep)}
+
+/* ---------- tabs ---------- */
+#tabs{display:flex;gap:2px;padding:6px 10px 0;flex:none;background:var(--chrome-3);border-bottom:1px solid var(--edge-2)}
+.tab{padding:5px 16px 5px;border:1px solid var(--edge-2);border-bottom:0;border-radius:6px 6px 0 0;cursor:pointer;
+  background:linear-gradient(#e3e8dd,#c4ccba);color:var(--ink-2);position:relative;top:1px}
+.tab.on{background:linear-gradient(#fff,var(--chrome-1));color:var(--ink);font-weight:700;padding-bottom:6px}
+.tab .n{margin-left:6px;font-weight:400;color:var(--ink-2)}
+.tab .n.hot{color:var(--lime-deep);font-weight:700}
+
+/* ---------- main area ---------- */
+#body{flex:1;min-height:0;display:grid;grid-template-columns:300px 1fr;background:var(--chrome-1)}
+#side{border-right:1px solid var(--edge);display:flex;flex-direction:column;min-height:0;
+  background:linear-gradient(90deg,var(--chrome-1),#e6ebe0)}
+.sidepane{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.sidepane[hidden]{display:none}
+fieldset{border:1px solid #b5bfab;border-radius:4px;padding:6px 8px 8px;margin:0;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px var(--hi),inset 0 1px var(--hi)}
+legend{color:var(--lime-ink);font-weight:700;padding:0 4px}
+.row2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row2>.grow{flex:1}
+.hint{color:var(--ink-2)}
+.err{color:var(--red)}
+
+.inset{border:1px solid #8a9482;border-top-color:#6c7566;border-radius:2px;background:#fff;box-shadow:inset 0 1px 2px #0002;padding:3px 5px}
+textarea.inset{flex:1;min-height:180px;resize:none;font:11px/1.45 Consolas,"Lucida Console",monospace}
+input.inset{height:22px;width:100%}
+select.inset{height:22px;padding:1px 3px}
+
+.btn{height:23px;padding:0 12px;border:1px solid #6f7a68;border-radius:3px;cursor:pointer;white-space:nowrap;
+  background:linear-gradient(#fdfefb,#e1e6da 50%,#d0d7c7 51%,#e4e9de);box-shadow:inset 0 1px var(--hi)}
+.btn:hover{border-color:var(--lime-deep)}
+.btn:active{background:linear-gradient(#cfd6c6,#eef1ea)}
+.btn:disabled{color:#8f978a;cursor:default;border-color:#a7b0a0}
+.btn.go{border-color:#2b5b14;color:#10300a;font-weight:700;
+  background:linear-gradient(#d9ffb0,var(--lime) 50%,#6fbe34 51%,#a6e070)}
+.btn.sm{height:19px;padding:0 6px;font-size:10px}
+
+/* video / artwork well */
+#well{flex:none;margin:0 10px 10px;height:200px;border:1px solid #3d4636;border-radius:3px;background:#10140e;position:relative;overflow:hidden;
+  box-shadow:0 1px var(--hi)}
+#well>div{position:absolute;inset:0}
+#well [hidden]{display:none}
+#ytwrap iframe,#scwrap iframe{width:100%;height:100%;border:0}
+#artwrap{display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2c3b22,#0c100a)}
+#artwrap img{max-width:100%;max-height:100%}
+#artwrap .disc{width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle,#0c100a 0 6%,var(--lime) 6.5% 24%,#0c100a 24.5% 26%,#1b2317 26.5%),repeating-radial-gradient(circle,#0000 0 2px,#ffffff08 2px 3px)}
+#artwrap .disc.spin{animation:spin 1.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- tables ---------- */
+.content{min-width:0;min-height:0;display:flex;flex-direction:column}
+.content[hidden]{display:none}
+.grid{flex:1;min-height:0;overflow:auto;background:var(--row);border-top:1px solid var(--edge)}
+table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed}
+thead th{position:sticky;top:0;z-index:1;text-align:left;font-weight:400;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:linear-gradient(#fbfcf9,#e2e7dc 50%,#d5dccd 51%,#e5e9df);border-right:1px solid #b9c1b0;border-bottom:1px solid var(--edge);cursor:default}
+thead th.sort{cursor:pointer}thead th.sort:hover{background:linear-gradient(#fff,#e9f5dc)}
+thead th.on::after{content:" ▾";color:var(--lime-deep)}thead th.on.asc::after{content:" ▴"}
+tbody td{padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--grid);height:22px}
+tbody tr:nth-child(even of .r) td{background:var(--row-alt)}
+tbody tr.r{cursor:default}
+tbody tr.r:hover td{background:#e4f1d6}
+tbody tr.sel td,tbody tr.sel:hover td{background:var(--sel);color:var(--sel-ink)}
+tbody tr.sel a{color:#d8ffb4}
+tbody tr.playing td{font-weight:700}
+tbody tr.playing td:first-child{box-shadow:inset 3px 0 var(--lime-deep)}
+tr.wait td{color:#9aa294}
+td.num{text-align:right;color:var(--ink-2)}
+tr.sel td.num{color:#d6ecc6}
+td.act{text-align:right;overflow:visible}
+td.act .btn.sm{margin-left:2px}
+tr.prow td{background:#f8faf5!important;border-bottom:1px solid var(--edge);white-space:normal;padding:8px 12px 10px 38px;color:var(--ink)}
+tr.prow .line{display:flex;gap:6px;align-items:center;margin:2px 0}
+tr.prow input.inset{width:340px}
+.empty{padding:36px;text-align:center;color:var(--ink-2);font-size:12px}
+.empty b{color:var(--ink);display:block;font-size:13px;margin-bottom:4px}
+
+/* dots, match meter, stars, progress */
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:-0.5px;box-shadow:inset 0 -1px 1px #0004}
+.dot.ok{background:var(--lime-2)}.dot.weak{background:var(--amber)}.dot.miss{background:var(--red)}.dot.wait{background:#c4cabc}
+.chip{display:inline-block;padding:0 5px;border-radius:8px;font-size:10px;line-height:14px;margin-right:3px;border:1px solid}
+.chip.discogs{color:#333;border-color:#999;background:#f3f3f3}
+.chip.bandcamp{color:#0f5566;border-color:#7fb8c6;background:#e9f6f9}
+.chip.want{border-style:dashed}
+tr.sel .chip{background:#ffffff22;color:#fff;border-color:#ffffff77}
+.meter{display:inline-block;width:48px;height:7px;border:1px solid #9aa391;border-radius:2px;background:#fff;vertical-align:-0.5px;position:relative;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(var(--lime),var(--lime-deep))}
+.meter.weak i{background:linear-gradient(#f3c46a,var(--amber))}
+.stars{color:var(--lime-deep);letter-spacing:1px}.stars s{color:#c9cfc2;text-decoration:none}
+tr.sel .stars{color:#d8ffb4}tr.sel .stars s{color:#ffffff44}
+.prog{height:13px;border:1px solid #6f7a68;border-radius:2px;background:#fff;position:relative;overflow:hidden}
+.prog i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#b9f07c,var(--lime-2) 55%,var(--lime-deep))}
+.prog.active i{background-image:repeating-linear-gradient(-45deg,#ffffff40 0 6px,#0000 6px 12px),linear-gradient(#b9f07c,var(--lime-2) 55%,var(--lime-deep));background-size:17px 17px,auto;animation:stripes .8s linear infinite}
+.prog.failed i{background:linear-gradient(#f3a08f,var(--red))}
+.prog span{position:relative;display:block;text-align:center;font-size:10px;line-height:11px;color:#1b2a13}
+@keyframes stripes{to{background-position:17px 0,0 0}}
+.thumb{width:18px;height:18px;object-fit:cover;vertical-align:middle;border:1px solid #0002;background:var(--grid)}
+
+/* Soulseek: results on top, downloads below */
+#slskSplit{flex:1;min-height:0;display:grid;grid-template-rows:3fr auto 2fr}
+.bar{display:flex;align-items:center;gap:8px;padding:4px 8px;background:linear-gradient(#e9ede4,#d3dacb);border-top:1px solid var(--hi);border-bottom:1px solid var(--edge);font-weight:700}
+.bar .hint{font-weight:400}
+.bar .grow{flex:1}
+
+/* ---------- status bar ---------- */
+#statusbar{height:23px;flex:none;display:flex;align-items:center;gap:0;padding:0 4px;
+  background:linear-gradient(#dde3d6,#c3cbb9);border-top:1px solid var(--edge)}
+#statusbar .cell{padding:0 10px;border-right:1px solid #a3ac99;box-shadow:1px 0 var(--hi);white-space:nowrap}
+#statusbar .cell:last-child{border:0;box-shadow:none;flex:1;text-align:right;color:var(--ink-2)}
+.lamp{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:#9aa294;box-shadow:inset 0 -1px 2px #0005,0 0 0 1px #0003}
+.lamp.ok{background:radial-gradient(circle at 40% 35%,#e8ffc8,var(--lime-2) 60%)}
+.lamp.busy{background:radial-gradient(circle at 40% 35%,#fff0c4,var(--amber) 60%)}
+.lamp.bad{background:radial-gradient(circle at 40% 35%,#ffd0c4,var(--red) 60%)}
+
+/* ---------- settings dialog ---------- */
+dialog{border:1px solid #3e4a38;border-radius:6px;padding:0;width:600px;max-height:88vh;background:var(--chrome-1);box-shadow:0 12px 40px #0007;color:var(--ink)}
+dialog::backdrop{background:#1a221630}
+dialog .dt{padding:7px 10px;background:linear-gradient(#5a6b52,#33402e);color:#eef5e6;font-weight:700;display:flex;align-items:center;gap:8px}
+dialog .dt .orb{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4ffe4 0 14%,var(--lime) 30%,var(--lime-deep) 75%)}
+dialog[open]{display:flex;flex-direction:column}
+dialog .db{padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0}
+.xsec{display:flex;flex-direction:column;gap:6px}.xsec[hidden],dialog [hidden]{display:none!important}
+.banner{border:1px solid #d6a640;background:linear-gradient(#fff6d8,#fbe8a8);color:#5a4100;border-radius:3px;padding:6px 8px 6px 28px;position:relative}
+.banner::before{content:"!";position:absolute;left:8px;top:6px;width:14px;height:14px;border-radius:50%;background:#d28a17;color:#fff;font-weight:700;text-align:center;line-height:14px;font-size:10px}
+.banner[hidden]{display:none}
+dialog label.f{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:8px}
+dialog .df{padding:8px 12px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid #c3cbb9}
+
+@media (prefers-reduced-motion:reduce){#lcdTitle.scroll span,.prog.active i,#artwrap .disc.spin{animation:none}}
+
+/* shared folders */
+.shead{display:flex;align-items:center;gap:8px}
+.shlist{border:1px solid #b5bfab;background:#fff;border-radius:3px;max-height:180px;overflow:auto}
+.shlist table{width:100%;border-collapse:collapse;table-layout:fixed}
+.shlist td{padding:3px 6px;border-bottom:1px solid #e6eadf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.shlist td.n{width:30%;font-weight:600}.shlist td.c{width:88px;text-align:right;color:#5d6a55;font-variant-numeric:tabular-nums}.shlist td.x{width:30px;text-align:right}
+.shlist tr.missing td{color:#9a3a22}
+.shlist .none{padding:10px;color:#6b7563;text-align:center;font-size:12px}
+.sbar{height:4px;background:#dfe5d6;border-radius:2px;overflow:hidden}.sbar>i{display:block;height:100%;background:var(--lime-2)}
+/* setup wizard */
+dialog.wizd{width:620px}
+.wizd .db{min-height:380px}
+.wcount{font-weight:400;font-size:11px;opacity:.85}
+.wsteps{display:flex;gap:4px;list-style:none;margin:0 0 2px;padding:0}
+.wsteps li{flex:1;height:4px;border-radius:2px;background:#cdd4c3}.wsteps li.done{background:var(--lime-deep)}.wsteps li.on{background:var(--lime-2)}
+.wpage{display:flex;flex-direction:column;gap:9px}
+.wpage h3{margin:2px 0 0;font-size:17px;color:#2c3727}
+.wpage p{margin:0;line-height:1.45;max-width:62ch}
+.wlist{margin:0;padding-left:20px;line-height:1.6}
+.wchoice{display:flex;flex-direction:column;gap:6px}
+.wchoice label{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border:1px solid #b5bfab;border-radius:4px;background:#fbfcf8;cursor:pointer}
+.wchoice label:has(input:checked){border-color:var(--lime-deep);background:#eef7df}
+.wsum{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.wsum li{display:flex;gap:8px;align-items:center}
+/* toolbar search */
+.gsearch{display:flex;gap:4px;align-items:center;width:260px}.gsearch input{height:25px;border-radius:12px;padding:3px 10px}
+.gsearch .btn{height:25px}
+/* Dig: genre list and style chips */
+.glist{overflow:auto;min-height:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.gitem{display:flex;justify-content:space-between;padding:3px 6px;border-radius:3px;cursor:pointer}
+.gitem:hover{background:#e4f1d6}.gitem.on{background:var(--sel);color:#fff}.gitem.on .hint{color:#d6ecc6}
+.styles{display:flex;flex-wrap:wrap;gap:3px;padding:3px 4px 6px 12px}
+.schip{font-size:10px;padding:1px 6px;border:1px solid #b5bfab;border-radius:8px;background:#fff;cursor:pointer}
+.schip.on{background:var(--lime-deep);color:#fff;border-color:var(--lime-deep)}
+tr.seen td{color:#6d7668}
+/* add-to-playlist menu */
+.menu{position:fixed;z-index:20;min-width:230px;max-width:300px;max-height:320px;overflow:auto;background:var(--chrome-1);border:1px solid #3e4a38;border-radius:4px;box-shadow:0 8px 24px #0005;padding:4px}
+.menu[hidden]{display:none}
+.mi{display:flex;align-items:center;gap:6px;width:100%;text-align:left;border:0;background:none;padding:5px 6px;border-radius:3px;cursor:pointer}
+.mi:hover{background:#e4f1d6}.mi.last{font-weight:700}.mi .hint{margin-left:auto}
+.mi-h{padding:6px 6px 2px;color:var(--ink-2);font-size:10px}
+.mi-new{display:flex;gap:4px;padding:4px;border-top:1px solid #c3cbb9;margin-top:4px}.mi-new input{height:21px}
+.cdot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;box-shadow:inset 0 -1px 1px #0004}
+.cdot.big{width:16px;height:16px;cursor:pointer;margin-right:3px}.cdot.big.on{outline:2px solid var(--ink);outline-offset:1px}
+/* playlists */
+.pllist{flex:1;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:1px}
+.plitem{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:3px;cursor:pointer}
+.plitem:hover{background:#e4f1d6}.plitem.on{background:var(--sel);color:#fff}.plitem.on .hint{color:#d6ecc6}
+td.drag{cursor:grab;color:#9aa294;text-align:center}
+tr.dragging td{opacity:.4}tr.dropzone td{box-shadow:inset 0 2px var(--lime-deep)}
+td.note{color:var(--ink-2);cursor:text}td.note input{height:19px;width:100%}
+#plBar .dot{width:10px;height:10px}
+.diagout{max-height:260px;overflow:auto;background:#fff;border:1px solid #b5bfab;padding:6px;font:11px Consolas,monospace;white-space:pre-wrap;user-select:text;margin:0}
+</style></head><body>
+<div id="titlebar">
+  <div class="orb"></div><div class="name">DBuddy</div><div class="sub" data-i18n="app.tagline"></div>
+  <div class="grow"></div>
+  <button class="tb-btn" id="gear" data-i18n="settings.open"></button>
+  <span id="winBtns">
+    <button class="tb-btn" id="wMin" data-i18n-title="win.min"><svg viewBox="0 0 10 10"><path d="M1 8.5h8"/></svg></button>
+    <button class="tb-btn" id="wMax" data-i18n-title="win.max"><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg></button>
+    <button class="tb-btn x" id="wClose" data-i18n-title="win.close"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9"/></svg></button>
+  </span>
+</div>
+
+<div id="toolbar">
+  <div class="transport">
+    <button class="round" id="prev" data-i18n-title="player.prev"><svg viewBox="0 0 16 16"><path d="M3 3h2v10H3zM14 3v10L6 8z"/></svg></button>
+    <button class="round big" id="playBtn" data-i18n-title="player.play"><svg viewBox="0 0 16 16" id="playIcon"><path d="M4 2.5v11L13.5 8z"/></svg></button>
+    <button class="round" id="next" data-i18n-title="player.next"><svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2zM2 3v10l8-5z"/></svg></button>
+  </div>
+  <div id="lcd">
+    <div id="lcdTitle"><span>DBuddy</span></div>
+    <div id="lcdSub"></div>
+    <div class="lcd-time"><span id="tCur">0:00</span><div id="seek"><div id="seekFill"></div><div id="seekKnob"></div></div><span id="tDur">0:00</span></div>
+  </div>
+  <form id="gsForm" class="gsearch"><input id="gs" type="search" class="inset" data-i18n-ph="search.ph"><button class="btn" data-i18n="search.go"></button></form>
+  <label class="vol" data-i18n-title="player.volume"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M2 6h3l4-3v10L5 10H2z" fill="#3c4636"/><path d="M11 5.5a3.5 3.5 0 010 5M12.5 3.5a6 6 0 010 9" stroke="#3c4636" fill="none"/></svg><input id="vol" type="range" min="0" max="100" value="85"></label>
+</div>
+
+<div id="tabs">
+  <div class="tab" data-tab="dig"><span data-i18n="tab.dig"></span><span class="n" id="nDig"></span></div>
+  <div class="tab" data-tab="search"><span data-i18n="tab.search"></span><span class="n" id="nSearch"></span></div>
+  <div class="tab" data-tab="pl"><span data-i18n="tab.pl"></span><span class="n" id="nPl"></span></div>
+  <div class="tab on" data-tab="track"><span data-i18n="tab.track"></span><span class="n" id="nTrack"></span></div>
+  <div class="tab" data-tab="lib"><span data-i18n="tab.lib"></span><span class="n" id="nLib"></span></div>
+  <div class="tab" data-tab="slsk"><span data-i18n="tab.slsk"></span><span class="n" id="nSlsk"></span></div>
+</div>
+
+<div id="body">
+  <div id="side">
+    <div class="sidepane" id="sDig" hidden>
+      <fieldset><legend data-i18n="dig.legend"></legend>
+        <div class="row2"><span class="lamp" id="lRec"></span><span class="hint grow" id="recStatus"></span><button class="btn sm" id="recRefresh" data-i18n="dig.refresh"></button></div>
+        <button class="btn go" id="radio" data-i18n="dig.radio"></button>
+        <div class="hint" data-i18n="dig.keys"></div>
+      </fieldset>
+      <fieldset style="flex:1;min-height:120px"><legend data-i18n="dig.genres"></legend>
+        <div class="row2"><a href="#" id="gAll" data-i18n="dig.allGenres"></a><span class="hint grow" id="digCount"></span></div>
+        <div id="genreList" class="glist"></div>
+      </fieldset>
+      <fieldset><legend data-i18n="slsk.show"></legend>
+        <div class="row2"><label><input id="dCos" type="checkbox" checked> cosine.club</label><label><input id="dBc" type="checkbox" checked> Bandcamp</label></div>
+        <label class="row2"><input id="dSeen" type="checkbox"> <span data-i18n="dig.showSeen"></span></label>
+        <input id="dq" class="inset" type="search" data-i18n-ph="lib.searchPh">
+      </fieldset>
+    </div>
+
+    <div class="sidepane" id="sSearch" hidden>
+      <fieldset><legend data-i18n="search.legend"></legend>
+        <div id="srQuery" class="hint"></div>
+        <label class="row2"><input id="srVinyl" type="checkbox"> <span data-i18n="search.vinyl"></span></label>
+        <div id="srCount" class="hint"></div>
+        <div class="hint" data-i18n="search.hint"></div>
+      </fieldset>
+    </div>
+
+    <div class="sidepane" id="sPl" hidden>
+      <fieldset><legend data-i18n="pl.legend"></legend>
+        <button class="btn go" id="plNew" data-i18n="pl.new"></button>
+        <div id="plForm" class="xsec" hidden>
+          <input id="plName" class="inset" data-i18n-ph="pl.namePh">
+          <input id="plGroup" class="inset" data-i18n-ph="pl.groupPh" list="plGroups"><datalist id="plGroups"></datalist>
+          <label class="row2"><span data-i18n="pl.date"></span> <input id="plDate" class="inset" type="date" style="width:auto"></label>
+          <div class="row2"><span data-i18n="pl.color"></span> <span id="plColors" class="colors"></span></div>
+          <div class="row2"><button class="btn go" id="plSave" data-i18n="act.save"></button><button class="btn" id="plCancel" data-i18n="settings.cancel"></button></div>
+        </div>
+      </fieldset>
+      <div id="plList" class="pllist"></div>
+    </div>
+    <div class="sidepane" id="sTrack">
+      <fieldset style="flex:1;min-height:0"><legend data-i18n="track.legend"></legend>
+        <textarea id="text" class="inset" spellcheck="false" placeholder="1. D. Ramirez — Slave (Original Mix)&#10;2. Meat Katie — Revolutions (Lee Coombs Remix)"></textarea>
+        <div class="row2"><button class="btn go grow" id="go" data-i18n="track.find"></button></div>
+        <div id="status" class="hint"></div>
+      </fieldset>
+      <fieldset><legend data-i18n="track.search"></legend>
+        <label class="row2"><span data-i18n="track.threshold"></span> <input id="th" class="inset" type="number" step="0.05" value="0.8" style="width:58px"></label>
+        <label class="row2"><input id="fresh" type="checkbox"> <span data-i18n="track.fresh"></span></label>
+        <label class="row2"><input id="playWeak" type="checkbox"> <span data-i18n="track.playWeak"></span></label>
+      </fieldset>
+      <fieldset><legend data-i18n="track.export"></legend>
+        <div class="row2"><button class="btn" id="m3u" data-i18n="track.m3u"></button><button class="btn" id="ytpl" data-i18n="track.ytpl"></button></div>
+      </fieldset>
+    </div>
+
+    <div class="sidepane" id="sLib" hidden>
+      <fieldset><legend data-i18n="lib.sync"></legend>
+        <div class="row2"><span class="lamp" id="lDg"></span><b>Discogs</b><span class="hint grow" id="sDg"></span><button class="btn sm" id="syncDg" data-i18n="lib.update"></button></div>
+        <div class="row2"><span class="lamp" id="lBc"></span><b>Bandcamp</b><span class="hint grow" id="sBc"></span><button class="btn sm" id="syncBc" data-i18n="lib.bcSync"></button></div>
+      </fieldset>
+      <fieldset><legend data-i18n="lib.filter"></legend>
+        <input id="q" class="inset" type="search" data-i18n-ph="lib.searchPh">
+        <select id="fList" class="inset">
+          <option value="hunt" data-i18n="lib.fHunt"></option>
+          <option value="want" data-i18n="lib.fWant"></option>
+          <option value="have" data-i18n="lib.fHave"></option>
+          <option value="all" data-i18n="lib.fAll"></option>
+        </select>
+        <select id="fGenre" class="inset"><option value="" data-i18n="dig.allGenres"></option></select>
+        <div class="row2"><label><input id="fDg" type="checkbox" checked> Discogs</label><label><input id="fBc" type="checkbox" checked> Bandcamp</label><label><input id="fHidden" type="checkbox"> <span data-i18n="lib.hidden"></span></label></div>
+        <div id="libCount" class="hint"></div>
+      </fieldset>
+      <button class="btn go" id="playLib" data-i18n="lib.playAll"></button>
+    </div>
+
+    <div class="sidepane" id="sSlsk" hidden>
+      <fieldset><legend data-i18n="slsk.legend"></legend>
+        <input id="sq" class="inset" type="search" data-i18n-ph="slsk.queryPh">
+        <div class="row2"><button class="btn go grow" id="sGo" data-i18n="slsk.search"></button><button class="btn" id="sStop" disabled data-i18n="slsk.stop"></button></div>
+        <div id="sFor" class="hint"></div>
+        <div id="sStatus" class="hint"></div>
+      </fieldset>
+      <fieldset><legend data-i18n="slsk.show"></legend>
+        <select id="sFmt" class="inset">
+          <option value="all" data-i18n="slsk.fmtAll"></option>
+          <option value="lossless" data-i18n="slsk.fmtLossless"></option>
+          <option value="hq" data-i18n="slsk.fmtHq"></option>
+        </select>
+        <label class="row2"><input id="sFree" type="checkbox"> <span data-i18n="slsk.freeOnly"></span></label>
+        <input id="sFilter" class="inset" type="search" data-i18n-ph="slsk.filterPh">
+      </fieldset>
+      <div class="row2"><button class="btn go grow" id="sDl" disabled></button><button class="btn" id="sAddPl" disabled data-i18n="act.addPl"></button></div>
+      <div class="hint" data-i18n="slsk.hint"></div>
+      <div id="sNoCfg" class="hint" hidden><span data-i18n="slsk.noCfg"></span> <a href="#" id="openCfg" data-i18n="slsk.noCfgLink"></a></div>
+      <div id="sXfer" class="hint"></div>
+    </div>
+
+    <div id="well">
+      <div id="artwrap"><div class="disc" id="disc"></div></div>
+      <div id="ytwrap" hidden><div id="yt"></div></div>
+      <div id="scwrap" hidden></div>
+    </div>
+    <audio id="au" hidden></audio>
+  </div>
+
+  <div class="content" id="cDig" hidden>
+    <div class="grid"><table>
+      <colgroup><col style="width:30px"><col style="width:20%"><col><col style="width:15%"><col style="width:20%"><col style="width:70px"><col style="width:206px"></colgroup>
+      <thead><tr id="digHead"><th></th><th class="sort" data-k="artist" data-i18n="col.artist"></th><th class="sort" data-k="title" data-i18n="col.title"></th><th class="sort" data-k="genre" data-i18n="col.genre"></th><th data-i18n="col.because"></th><th class="sort" data-k="source" data-i18n="col.source"></th><th></th></tr></thead>
+      <tbody id="digBody"></tbody></table>
+      <div class="empty" id="digEmpty" hidden></div>
+    </div>
+  </div>
+
+  <div class="content" id="cSearch" hidden>
+    <div class="grid"><table>
+      <colgroup><col style="width:30px"><col style="width:14%"><col><col style="width:46px"><col style="width:12%"><col style="width:11%"><col style="width:72px"><col style="width:96px"><col style="width:236px"></colgroup>
+      <thead><tr><th></th><th data-i18n="col.artist"></th><th data-i18n="col.title"></th><th data-i18n="col.year"></th><th data-i18n="col.label"></th><th data-i18n="col.genre"></th><th data-i18n="col.format"></th><th data-i18n="col.in"></th><th></th></tr></thead>
+      <tbody id="srBody"></tbody></table>
+      <div class="empty" id="srEmpty"></div>
+    </div>
+  </div>
+
+  <div class="content" id="cPl" hidden>
+    <div class="bar" id="plBar"><span class="dot" id="plDot"></span><span id="plTitle"></span><span class="hint" id="plMeta"></span><span class="grow"></span>
+      <button class="btn sm" id="plPlay" data-i18n="pl.play"></button><button class="btn sm go" id="plDl" data-i18n="pl.download"></button>
+      <button class="btn sm" id="plExport" data-i18n="pl.export"></button><button class="btn sm" id="plEdit" data-i18n="pl.edit"></button><button class="btn sm" id="plDel" data-i18n="pl.delete"></button></div>
+    <div class="grid" style="border-top:0"><table>
+      <colgroup><col style="width:22px"><col style="width:34px"><col><col style="width:170px"><col style="width:26%"><col style="width:16%"><col style="width:176px"></colgroup>
+      <thead><tr><th></th><th>#</th><th data-i18n="col.track"></th><th data-i18n="col.state"></th><th data-i18n="col.file"></th><th data-i18n="col.note"></th><th></th></tr></thead>
+      <tbody id="plBody"></tbody></table>
+      <div class="empty" id="plEmpty"></div>
+    </div>
+  </div>
+
+  <div class="content" id="cTrack">
+    <div class="grid"><table>
+      <colgroup><col style="width:38px"><col><col style="width:36%"><col style="width:74px"><col style="width:178px"></colgroup>
+      <thead><tr><th>#</th><th data-i18n="col.track"></th><th data-i18n="col.where"></th><th data-i18n="col.match"></th><th></th></tr></thead>
+      <tbody id="tlBody"></tbody></table>
+      <div class="empty" id="tlEmpty"><b data-i18n="track.emptyT"></b><span data-i18n="track.emptyB"></span></div>
+    </div>
+  </div>
+
+  <div class="content" id="cLib" hidden>
+    <div class="grid"><table>
+      <colgroup><col style="width:30px"><col style="width:20%"><col><col style="width:52px"><col style="width:14%"><col style="width:11%"><col style="width:160px"><col style="width:82px"><col style="width:208px"></colgroup>
+      <thead><tr id="libHead"><th></th><th class="sort" data-k="artist" data-i18n="col.artist"></th><th class="sort" data-k="title" data-i18n="col.title"></th><th class="sort" data-k="year" data-i18n="col.year"></th><th class="sort" data-k="label" data-i18n="col.label"></th><th class="sort" data-k="genre" data-i18n="col.genre"></th><th data-i18n="col.in"></th><th class="sort" data-k="added" data-i18n="col.added"></th><th></th></tr></thead>
+      <tbody id="libBody"></tbody></table>
+      <div class="empty" id="libEmpty" hidden></div>
+    </div>
+  </div>
+
+  <div class="content" id="cSlsk" hidden>
+    <div id="slskSplit">
+      <div class="grid"><table>
+        <colgroup><col><col style="width:16%"><col style="width:12%"><col style="width:62px"><col style="width:62px"><col style="width:52px"><col style="width:66px"><col style="width:74px"><col style="width:84px"></colgroup>
+        <thead><tr id="slskHead"><th class="sort" data-k="name" data-i18n="col.file"></th><th class="sort" data-k="folder" data-i18n="col.folder"></th><th class="sort" data-k="username" data-i18n="col.user"></th><th class="sort" data-k="ext" data-i18n="col.format"></th><th class="sort" data-k="bitrate" data-i18n="col.bitrate"></th><th class="sort" data-k="length" data-i18n="col.length"></th><th class="sort" data-k="size" data-i18n="col.size"></th><th class="sort" data-k="slot" data-i18n="col.queue"></th><th class="sort on" data-k="quality" data-i18n="col.quality"></th></tr></thead>
+        <tbody id="slskBody"></tbody></table>
+        <div class="empty" id="slskEmpty"></div>
+      </div>
+      <div class="bar"><span data-i18n="dl.title"></span> <span class="hint" id="dlSum"></span><span class="grow"></span><button class="btn sm" id="dlClear" data-i18n="dl.clear"></button></div>
+      <div class="grid" style="border-top:0"><table>
+        <colgroup><col><col style="width:14%"><col style="width:190px"><col style="width:76px"><col style="width:120px"><col style="width:130px"></colgroup>
+        <thead><tr><th data-i18n="col.file"></th><th data-i18n="col.user"></th><th data-i18n="col.progress"></th><th data-i18n="col.speed"></th><th data-i18n="col.state"></th><th></th></tr></thead>
+        <tbody id="dlBody"></tbody></table>
+        <div class="empty" id="dlEmpty" data-i18n="dl.empty"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="statusbar">
+  <div class="cell"><span class="lamp" id="lYt"></span><span id="stYt">yt-dlp</span></div>
+  <div class="cell"><span class="lamp" id="lDg2"></span>Discogs</div>
+  <div class="cell"><span class="lamp" id="lCos"></span>cosine</div>
+  <div class="cell"><span class="lamp" id="lBc2"></span>Bandcamp</div>
+  <div class="cell"><span class="lamp" id="lSl"></span><span id="stSl">slskd</span></div>
+  <div class="cell" id="msg"></div>
+</div>
+
+<div id="menu" class="menu" hidden></div>
+<dialog id="wiz" class="wizd">
+  <div class="dt"><span class="orb"></span><span data-i18n="wiz.title"></span><span style="flex:1"></span><span id="wizCount" class="wcount"></span></div>
+  <div class="db">
+    <ol class="wsteps" id="wizSteps"></ol>
+    <section class="wpage" data-step="hello">
+      <h3 data-i18n="wiz.helloT"></h3>
+      <p data-i18n="wiz.helloB"></p>
+      <label class="f"><span data-i18n="settings.lang"></span>
+        <select id="wizLang" class="inset"><option value="en">English</option><option value="ru">Русский</option></select></label>
+    </section>
+    <section class="wpage" data-step="discogs">
+      <h3>Discogs</h3>
+      <p data-i18n="wiz.dgB"></p>
+      <ol class="wlist"><li><span data-i18n="wiz.dg1"></span> <a href="https://www.discogs.com/settings/developers">discogs.com/settings/developers</a></li><li data-i18n="wiz.dg2"></li><li data-i18n="wiz.dg3"></li></ol>
+      <label class="f"><span data-i18n="settings.dgToken"></span> <input id="wizDg" class="inset" type="password" autocomplete="off"></label>
+      <div class="hint" id="wizDgState"></div>
+    </section>
+    <section class="wpage" data-step="bandcamp">
+      <h3>Bandcamp</h3>
+      <p data-i18n="wiz.bcB"></p>
+      <div class="row2"><button class="btn" id="wizBc" type="button" data-i18n="wiz.bcBtn"></button><span class="hint grow" id="wizBcState"></span></div>
+      <p class="hint" data-i18n="wiz.bcHint"></p>
+    </section>
+    <section class="wpage" data-step="cosine">
+      <h3>cosine.club</h3>
+      <p data-i18n="wiz.cosB"></p>
+      <ol class="wlist"><li><span data-i18n="wiz.cos1"></span> <a href="https://cosine.club/account/api">cosine.club/account/api</a></li><li data-i18n="wiz.cos2"></li></ol>
+      <label class="f"><span data-i18n="settings.apiKey"></span> <input id="wizCos" class="inset" type="password" autocomplete="off"></label>
+      <div class="hint" id="wizCosState"></div>
+    </section>
+    <section class="wpage" data-step="soulseek">
+      <h3>Soulseek</h3>
+      <p data-i18n="wiz.slB"></p>
+      <div class="wchoice">
+        <label><input type="radio" name="wizSl" value="builtin" checked> <span><b data-i18n="sl.mBuiltin"></b><br><span class="hint" data-i18n="wiz.slBuiltin"></span></span></label>
+        <label><input type="radio" name="wizSl" value="server"> <span><b data-i18n="sl.mServer"></b><br><span class="hint" data-i18n="wiz.slServer"></span></span></label>
+      </div>
+      <div class="xsec" data-wsl="builtin">
+        <label class="f"><span data-i18n="sl.user"></span> <input id="wizSlUser" class="inset" autocomplete="off" spellcheck="false"></label>
+        <label class="f"><span data-i18n="xfer.password"></span> <input id="wizSlPass" class="inset" type="password" autocomplete="new-password"></label>
+        <div class="hint" data-i18n="sl.userHint"></div>
+        <label class="f"><span data-i18n="sl.downloads"></span> <span class="row2"><input id="wizSlDl" class="inset grow"><button class="btn" id="wizSlDlPick" type="button" data-i18n="sl.choose"></button></span></label>
+      </div>
+      <div class="xsec" data-wsl="server">
+        <label class="f"><span data-i18n="settings.address"></span> <input id="wizSlUrl" class="inset" placeholder="http://192.168.1.10:5030"></label>
+        <label class="f"><span data-i18n="settings.apiKey"></span> <input id="wizSlKey" class="inset" type="password"></label>
+        <div class="hint" data-i18n="wiz.slServerHint"></div>
+      </div>
+    </section>
+    <section class="wpage" data-step="shares">
+      <h3 data-i18n="sh.title"></h3>
+      <p data-i18n="wiz.shB"></p>
+      <div id="wizShares"></div>
+    </section>
+    <section class="wpage" data-step="done">
+      <h3 data-i18n="wiz.doneT"></h3>
+      <ul class="wsum" id="wizSum"></ul>
+      <p class="hint" data-i18n="wiz.doneB"></p>
+    </section>
+    <div id="wizMsg" class="err"></div>
+  </div>
+  <div class="df"><button class="btn" id="wizLater" type="button" data-i18n="wiz.later"></button><span style="flex:1"></span><button class="btn" id="wizBack" type="button" data-i18n="wiz.back"></button><button class="btn" id="wizSkip" type="button" data-i18n="wiz.skip"></button><button class="btn go" id="wizNext" type="button" data-i18n="wiz.next"></button></div>
+</dialog>
+
+<dialog id="cfg">
+  <div class="dt"><span class="orb"></span><span data-i18n="settings.title"></span></div>
+  <div class="db">
+    <fieldset><legend data-i18n="settings.general"></legend>
+      <label class="f"><span data-i18n="settings.lang"></span>
+        <select id="cfgLang" class="inset"><option value="en">English</option><option value="ru">Русский</option></select></label>
+      <label class="row2"><input id="nativeFrame" type="checkbox"> <span data-i18n="settings.nativeFrame"></span></label>
+      <div class="row2"><button class="btn" id="wizOpen" type="button" data-i18n="wiz.open"></button></div>
+    </fieldset>
+    <fieldset><legend>Discogs</legend>
+      <div id="cfgDg" class="hint"></div>
+      <label class="f"><span data-i18n="settings.dgToken"></span> <input id="dtok" class="inset" type="password"></label>
+      <div class="hint"><span data-i18n="settings.dgHint"></span> <a href="https://www.discogs.com/settings/developers">discogs.com/settings/developers</a></div>
+    </fieldset>
+    <fieldset><legend>cosine.club</legend>
+      <label class="f"><span data-i18n="settings.apiKey"></span> <input id="ckey" class="inset" type="password"></label>
+      <label class="row2"><input id="cosAuto" type="checkbox"> <span data-i18n="settings.cosAuto"></span></label>
+      <div class="hint"><span data-i18n="settings.cosHint"></span> <a href="https://cosine.club/account/api">cosine.club/account/api</a></div>
+    </fieldset>
+    <fieldset><legend>Soulseek</legend>
+      <label class="f"><span data-i18n="sl.mode"></span>
+        <select id="slMode" class="inset">
+          <option value="builtin" data-i18n="sl.mBuiltin"></option>
+          <option value="server" data-i18n="sl.mServer"></option>
+          <option value="off" data-i18n="sl.mOff"></option>
+        </select></label>
+      <div class="hint" id="slModeHint"></div>
+      <div class="xsec" data-sl="builtin">
+        <label class="f"><span data-i18n="sl.user"></span> <input id="slUser" class="inset" autocomplete="off" spellcheck="false"></label>
+        <label class="f"><span data-i18n="xfer.password"></span> <input id="slPass" class="inset" type="password" autocomplete="new-password"></label>
+        <div class="hint" data-i18n="sl.userHint"></div>
+        <label class="f"><span data-i18n="sl.downloads"></span> <span class="row2"><input id="slDl" class="inset grow"><button class="btn" id="slDlPick" type="button" data-i18n="sl.choose"></button></span></label>
+        <label class="f"><span data-i18n="sl.port"></span> <input id="slPort" class="inset" inputmode="numeric" style="width:80px"></label>
+        <div class="hint" id="slPortHint"></div>
+        <div class="hint" id="slBuiltinState"></div>
+      </div>
+      <div class="xsec" data-sl="server">
+        <label class="f"><span data-i18n="settings.address"></span> <input id="slUrl" class="inset" placeholder="http://192.168.1.10:5030"></label>
+        <label class="f"><span data-i18n="settings.apiKey"></span> <input id="slKey" class="inset" type="password"></label>
+        <div class="hint" data-i18n="settings.slHint"></div>
+      </div>
+      <div class="xsec" data-sl="builtin server" id="shBox"></div>
+    </fieldset>
+    <fieldset id="xferBox"><legend data-i18n="xfer.legend"></legend>
+      <label class="f"><span data-i18n="xfer.mode"></span>
+        <select id="xMode" class="inset">
+          <option value="" data-i18n="xfer.mOff"></option>
+          <option value="folder" data-i18n="xfer.mFolder"></option>
+          <option value="http" data-i18n="xfer.mHttp"></option>
+          <option value="sftp" data-i18n="xfer.mSftp"></option>
+        </select></label>
+      <div class="hint" id="xModeHint"></div>
+      <div class="xsec" data-mode="folder">
+        <label class="f"><span data-i18n="xfer.folder"></span> <input id="xFolder" class="inset" placeholder="D:\slskd\downloads  ·  \\nas\downloads"></label>
+        <label class="row2"><input id="xInPlace" type="checkbox"> <span data-i18n="xfer.inPlace"></span></label>
+      </div>
+      <div class="xsec" data-mode="http">
+        <label class="f"><span data-i18n="settings.address"></span> <input id="xUrl" class="inset" placeholder="https://server.tailnet.ts.net/downloads"></label>
+        <label class="f"><span data-i18n="xfer.user"></span> <input id="xHttpUser" class="inset" data-i18n-ph="xfer.optional"></label>
+        <label class="f"><span data-i18n="xfer.password"></span> <input id="xHttpPass" class="inset" type="password"></label>
+        <div class="hint" data-i18n="xfer.httpHint"></div>
+      </div>
+      <div class="xsec" data-mode="sftp">
+        <label class="f"><span data-i18n="xfer.host"></span> <span class="row2"><input id="xHost" class="inset grow" placeholder="server.local"><input id="xPort" class="inset" placeholder="22" style="width:60px"></span></label>
+        <label class="f"><span data-i18n="xfer.user"></span> <input id="xUser" class="inset"></label>
+        <label class="f"><span data-i18n="xfer.remoteDir"></span> <input id="xDir" class="inset" placeholder="/srv/slskd/downloads"></label>
+        <label class="f"><span data-i18n="xfer.auth"></span>
+          <select id="xAuth" class="inset">
+            <option value="agent" data-i18n="xfer.aAgent"></option>
+            <option value="key" data-i18n="xfer.aKey"></option>
+            <option value="password" data-i18n="xfer.aPass"></option>
+          </select></label>
+        <label class="f" id="xKeyRow"><span data-i18n="xfer.keyFile"></span> <input id="xKey" class="inset" placeholder="C:\Users\you\.ssh\id_ed25519"></label>
+        <label class="f" id="xSecRow"><span id="xSecLabel"></span> <input id="xSecret" class="inset" type="password"></label>
+        <div class="hint" id="xHostKey"></div>
+      </div>
+      <div class="xsec" data-mode="folder http sftp">
+        <label class="f"><span data-i18n="xfer.dest"></span> <input id="xDest" class="inset"></label>
+        <label class="row2" id="xDelRow"><input id="xDelete" type="checkbox"> <span data-i18n="xfer.delete"></span></label>
+        <div class="banner" id="xWarn" data-i18n="xfer.warn"></div>
+        <div class="row2"><button class="btn" id="xTest" data-i18n="xfer.test"></button><span id="xTestRes" class="hint grow"></span></div>
+      </div>
+    </fieldset>
+    <details id="diag"><summary data-i18n="diag.legend"></summary>
+      <div class="xsec" style="margin-top:6px">
+        <div class="hint" data-i18n="diag.hint"></div>
+        <div class="row2"><select id="diagWhat" class="inset">
+          <option value="bandcamp_page" data-i18n="diag.bcPage"></option>
+          <option value="cosine_lookup" data-i18n="diag.cosLookup"></option>
+          <option value="cosine_match" data-i18n="diag.cosMatch"></option>
+          <option value="slskd_files" data-i18n="diag.slskdFiles"></option>
+          <option value="slskd_log" data-i18n="diag.slskdLog"></option>
+          <option value="genres" data-i18n="diag.genres"></option>
+        </select><input id="diagIn" class="inset grow" placeholder="https://artist.bandcamp.com/album/..."><button class="btn" id="diagRun" data-i18n="diag.run"></button></div>
+        <pre id="diagOut" class="diagout"></pre>
+      </div>
+    </details>
+    <div id="cfgMsg" class="err"></div>
+  </div>
+  <div class="df"><button class="btn" id="cfgReset" data-i18n="settings.reset"></button><span style="flex:1"></span><button class="btn" id="cfgCancel" data-i18n="settings.cancel"></button><button class="btn go" id="cfgSave" data-i18n="settings.save"></button></div>
+</dialog>
+
+<script type="module">
+// The Wails runtime is only needed to drag and resize the frameless window.
+import * as wails from "@wailsio/runtime";
+window.__wails = wails;
+</script>
+<script>
+// ---------- strings ----------
+// English is the default on first launch; Russian is available in Settings.
+const I18N = {
+en: {
+  'app.tagline': 'digging companion: tracklists, wantlists, Soulseek',
+  'settings.open': 'Settings', 'win.min': 'Minimise', 'win.max': 'Maximise', 'win.close': 'Close',
+  'player.prev': 'Previous', 'player.play': 'Play / pause', 'player.next': 'Next', 'player.volume': 'Volume',
+  'lcd.idle': 'paste a tracklist, sync your library or search Soulseek',
+  'lcd.notFound': 'not found', 'lcd.loading': 'loading…', 'lcd.noStream': 'stream does not play, skipping',
+  'lcd.noEmbed': 'video cannot be embedded, skipping', 'lcd.external': 'opened in the browser',
+  'lcd.ofTracks': '{i} of {n}', 'lcd.track': 'track {i} of {n}',
+  'tab.track': 'Tracklist', 'tab.lib': 'Library', 'tab.slsk': 'Soulseek',
+  'track.legend': 'Tracklist', 'track.find': 'Find tracks', 'track.stop': 'Stop',
+  'track.status': '{done} of {n}: found {ok}, doubtful {weak}, missing {miss}',
+  'track.search': 'Search', 'track.threshold': 'Match threshold', 'track.fresh': 'search again, ignore the cache',
+  'track.playWeak': 'play doubtful matches (yellow)', 'track.export': 'Export', 'track.m3u': 'Save .m3u', 'track.ytpl': 'YouTube playlist',
+  'track.emptyT': 'The tracklist is empty', 'track.emptyB': 'Paste a list on the left and press "Find tracks". One line per track: "Artist — Title (Mix)".',
+  'track.searching': 'searching…', 'track.notFound': 'not found', 'track.error': 'error: {e}',
+  'track.score': 'score {s}', 'track.nothingSaved': 'Nothing to save: no tracks found', 'track.saved': 'Saved: {path}',
+  'track.noYt': 'No YouTube tracks found', 'track.manual': 'Open a search:', 'track.urlPh': 'link to YouTube, SoundCloud or any page',
+  'col.track': 'Track', 'col.where': 'Plays from', 'col.match': 'Match', 'col.artist': 'Artist', 'col.title': 'Title',
+  'col.year': 'Year', 'col.label': 'Label', 'col.in': 'In', 'col.added': 'Added', 'col.file': 'File', 'col.folder': 'Folder',
+  'col.user': 'User', 'col.format': 'Format', 'col.bitrate': 'Bitrate', 'col.length': 'Length', 'col.size': 'Size',
+  'col.queue': 'Queue', 'col.quality': 'Quality', 'col.progress': 'Progress', 'col.speed': 'Speed', 'col.state': 'State',
+  'act.play': 'Play', 'act.retry': 'Search again', 'act.link': 'Use my own link', 'act.similar': 'Similar tracks (cosine.club)',
+  'act.discogs': 'Discogs: release, wantlist, collection', 'act.slsk': 'Search Soulseek', 'act.manual': 'Manual search: YouTube, SoundCloud, Discogs, Beatport, Bandcamp',
+  'act.openDg': 'Open on Discogs', 'act.openBc': 'Open on Bandcamp', 'act.addAfter': 'Add to the tracklist after this track',
+  'act.save': 'Save', 'act.show': 'Show', 'act.cancel': 'Cancel', 'act.remove': 'Remove from the list', 'act.removeBtn': 'Remove',
+  'act.folder': 'Folder', 'act.reveal': 'Show in Explorer', 'act.retryCopy': 'Copy again', 'act.findDg': 'Find on Discogs',
+  'dg.searching': 'Looking up the release on Discogs…', 'dg.notFound': 'No release found on Discogs. Paste a link:',
+  'dg.want': 'Add to wantlist', 'dg.coll': 'Add to collection', 'dg.wrong': 'Wrong release', 'dg.linkPh': 'Discogs release link or number',
+  'sim.searching': 'Looking for similar tracks on cosine.club…', 'sim.none': 'cosine.club does not know this track.',
+  'lib.sync': 'Sync', 'lib.update': 'Update', 'lib.bcSync': 'Sign in and update', 'lib.bcShow': 'Show window',
+  'lib.filter': 'Filter', 'lib.searchPh': 'artist, title, label', 'lib.fHunt': 'Wanted and not owned anywhere',
+  'lib.fWant': 'Everything wanted', 'lib.fHave': 'Collection', 'lib.fAll': 'Everything', 'lib.hidden': 'hidden',
+  'lib.count': '{n} of {total}', 'lib.playAll': 'Play the list in order',
+  'lib.emptyT': 'The library is empty', 'lib.emptyB': 'Update Discogs or sign in to Bandcamp on the left to bring in wantlists and collections.',
+  'lib.noneT': 'Nothing matches', 'lib.noneB': 'Loosen the filter on the left.', 'lib.more': 'Show {n} more',
+  'lib.want': 'want', 'lib.have': 'have', 'lib.hiddenChip': 'hidden',
+  'sync.never': 'never', 'sync.justNow': 'just now', 'sync.min': '{n} min ago', 'sync.h': '{n} h ago', 'sync.d': '{n} d ago',
+  'sync.line': '{n}, {ago}', 'sync.running': 'running…', 'sync.error': 'error: {e}',
+  'sync.sync_starting': 'starting…', 'sync.sync_page': '{list}: page {page} of {pages}',
+  'sync.bc_opening': 'opening Bandcamp…', 'sync.bc_login': 'sign in to Bandcamp in the window that opened',
+  'sync.bc_reading': 'reading the collection…', 'sync.bc_received': 'received {n}',
+  'list.want': 'wantlist', 'list.collection': 'collection',
+  'slsk.legend': 'Search Soulseek', 'slsk.queryPh': 'artist track', 'slsk.search': 'Search', 'slsk.stop': 'Stop',
+  'slsk.for': 'Matching against: {t}', 'slsk.sending': 'sending the search…',
+  'slsk.progress': 'Searching: {r} replied, {f} audio files', 'slsk.done': 'Done: {r} replied, {f} audio files',
+  'slsk.show': 'Show', 'slsk.fmtAll': 'All formats', 'slsk.fmtLossless': 'Lossless only (FLAC, WAV, AIFF)', 'slsk.fmtHq': 'Lossless and MP3 320+',
+  'slsk.freeOnly': 'only peers with a free slot', 'slsk.filterPh': 'filter by file name',
+  'slsk.download': 'Download selected', 'slsk.downloadN': 'Download selected ({n})',
+  'slsk.hint': 'Double-click a file to download it. Ctrl and Shift select several.',
+  'slsk.noCfg': 'slskd is not connected. Set its address and API key in', 'slsk.noCfgLink': 'Settings',
+  'slsk.emptyT': 'Files will show up here', 'slsk.emptyB': 'Type a search on the left, or press "S" next to a track in the tracklist or library.',
+  'slsk.filteredT': 'Everything is filtered out', 'slsk.filteredB': 'Loosen the filter on the left.',
+  'slsk.free': 'free', 'slsk.bits': '{n}-bit', 'slsk.queued': 'Queued for download: {n}',
+  'slsk.xferOff': 'Downloads stay on the slskd machine.', 'slsk.xferTo': 'Finished downloads are copied to {dest}.',
+  'slsk.xferInPlace': 'Finished downloads are used in place from {dest}.',
+  'slsk.matchDot': 'match {m}',
+  'dl.title': 'Downloads', 'dl.clear': 'Clear finished', 'dl.empty': 'No downloads yet.',
+  'dl.sum': 'in progress and waiting {a}, done {d}', 'dl.inQueue': 'in queue: {n}',
+  'dl.queued': 'queued', 'dl.active': 'downloading', 'dl.fetching': 'copying here', 'dl.done': 'done', 'dl.doneServer': 'on server',
+  'dl.failed': 'failed', 'dl.deliver_failed': 'copy failed',
+  'st.ytdlp': 'yt-dlp', 'st.ytdlpPct': 'yt-dlp {n}%', 'st.ytdlpUpd': 'yt-dlp: updating', 'st.ytdlpErr': 'yt-dlp: error',
+  'st.slskd': 'slskd', 'st.slskdOff': 'slskd: not connected', 'st.slskdDown': 'slskd: unreachable',
+  'settings.title': 'Settings', 'settings.general': 'General', 'settings.lang': 'Language',
+  'settings.nativeFrame': 'use the system window frame (after a restart)',
+  'settings.dgToken': 'Personal token', 'settings.dgHint': 'Get a token at', 'settings.cosHint': 'Get a key at',
+  'settings.connectedAs': 'Connected as {u}', 'settings.notConnected': 'Not connected',
+  'settings.apiKey': 'API key', 'settings.address': 'Address',
+  'settings.slHint': 'The key is set in slskd.yml under web → authentication → api_keys.',
+  'settings.secretSet': 'saved, leave empty to keep', 'settings.secretUnset': 'not set',
+  'settings.reset': 'Remove Discogs and cosine keys', 'settings.cancel': 'Cancel', 'settings.save': 'Save',
+  'xfer.legend': 'Downloads to this computer', 'xfer.mode': 'Get files', 'xfer.mOff': 'Keep them on the slskd machine',
+  'xfer.mFolder': 'From a folder (same PC, network share)', 'xfer.mHttp': 'Over HTTP(S)', 'xfer.mSftp': 'Over SFTP',
+  'xfer.hOff': 'slskd keeps the files where it downloads them. Choose a way to bring them here.',
+  'xfer.hFolder': 'Use this when slskd runs on this PC or its downloads folder is a drive or share here.',
+  'xfer.hHttp': 'Any file server pointed at the slskd downloads folder: tailscale serve, Caddy, nginx, a NAS web share.',
+  'xfer.hSftp': 'Reads the slskd downloads folder over SSH. Nothing extra to install on the server.',
+  'xfer.folder': 'slskd downloads folder', 'xfer.inPlace': 'use files where they are, do not copy',
+  'xfer.user': 'User', 'xfer.password': 'Password', 'xfer.optional': 'optional',
+  'xfer.httpHint': 'The address must point at the slskd downloads folder itself.',
+  'xfer.host': 'Host and port', 'xfer.remoteDir': 'Downloads folder on the server', 'xfer.auth': 'Sign in with',
+  'xfer.aAgent': 'SSH agent (OpenSSH, KeePassXC…)', 'xfer.aKey': 'Key file', 'xfer.aPass': 'Password',
+  'xfer.keyFile': 'Key file', 'xfer.passphrase': 'Key passphrase',
+  'xfer.hostKey': 'Server key: {fp}', 'xfer.hostKeyNone': 'The server key is saved on the first connection.', 'xfer.forget': 'Forget',
+  'xfer.dest': 'Save to', 'xfer.delete': 'delete from the slskd machine after copying',
+  'xfer.warn': 'After a verified copy, the file is deleted from the slskd machine. Turn this off to keep a copy there.',
+  'xfer.test': 'Check connection', 'xfer.testing': 'checking…', 'xfer.testOk': 'Works. Read {f}.', 'xfer.testOkEmpty': 'Connected. The downloads folder is empty, nothing to read yet.',
+  'msg.added_want': 'Added to the wantlist', 'msg.added_collection': 'Added to the collection (Uncategorized)',
+  'msg.already_in_collection': 'Already in the collection ({n}), not adding a duplicate',
+  'err.bad_request': 'Bad request', 'err.empty_line': 'Empty line', 'err.empty_query': 'Type something to search for',
+  'err.no_files_selected': 'No files selected', 'err.no_release_id': 'No release id', 'err.bad_url': 'Bad link', 'err.unavailable': 'Not available',
+  'err.discogs_not_connected': 'Connect Discogs in Settings first', 'err.discogs_token_rejected': 'Discogs rejected the token',
+  'err.cosine_not_connected': 'Add a cosine.club API key in Settings first', 'err.cosine_key_rejected': 'cosine.club rejected the key',
+  'err.slskd_not_configured': 'Set the slskd address in Settings', 'err.slskd_rejected': 'slskd is unreachable or rejected the key',
+  'err.master_release_link': 'Use a link to a specific release, not a master', 'err.bad_release_link': 'Could not read the release link or number',
+  'err.nothing_to_play': 'Nothing playable found', 'err.bc_window_unavailable': 'The Bandcamp window is not available',
+  'err.bc_timeout': 'Bandcamp did not answer in time', 'err.bc_window_closed': 'The Bandcamp window was closed before the sync finished',
+  'err.xfer_not_configured': 'Choose how to get files in Settings', 'err.xfer_not_found': 'File not found in the slskd downloads folder',
+  'err.xfer_size_mismatch': 'The copied file has the wrong size', 'err.xfer_remote_failed': 'The download failed on slskd',
+  'err.sftp_hostkey_changed': 'The SFTP server key changed ({fingerprint}). If that is expected, press Forget next to the server key.',
+  'err.sftp_no_agent': 'No SSH agent found', 'err.secret_store': 'Could not access Windows Credential Manager',
+},
+ru: {
+  'app.tagline': 'помощник диггера: треклисты, вонтлисты, Soulseek',
+  'settings.open': 'Настройки', 'win.min': 'Свернуть', 'win.max': 'Развернуть', 'win.close': 'Закрыть',
+  'player.prev': 'Назад', 'player.play': 'Играть / пауза', 'player.next': 'Дальше', 'player.volume': 'Громкость',
+  'lcd.idle': 'вставь треклист, синхронизируй библиотеку или поищи на Soulseek',
+  'lcd.notFound': 'не найдено', 'lcd.loading': 'загружаю…', 'lcd.noStream': 'поток не играет, пропускаю',
+  'lcd.noEmbed': 'видео не встраивается, пропускаю', 'lcd.external': 'открыто в браузере',
+  'lcd.ofTracks': '{i} из {n}', 'lcd.track': 'трек {i} из {n}',
+  'tab.track': 'Треклист', 'tab.lib': 'Библиотека', 'tab.slsk': 'Soulseek',
+  'track.legend': 'Треклист', 'track.find': 'Найти треки', 'track.stop': 'Остановить',
+  'track.status': '{done} из {n}: найдено {ok}, под вопросом {weak}, нет {miss}',
+  'track.search': 'Поиск', 'track.threshold': 'Порог совпадения', 'track.fresh': 'искать заново, без кэша',
+  'track.playWeak': 'играть сомнительные (жёлтые)', 'track.export': 'Экспорт', 'track.m3u': 'Сохранить .m3u', 'track.ytpl': 'Плейлист YouTube',
+  'track.emptyT': 'Треклист пуст', 'track.emptyB': 'Вставь список слева и нажми «Найти треки». Каждая строка вида «Артист — Название (Микс)».',
+  'track.searching': 'ищу…', 'track.notFound': 'не найдено', 'track.error': 'ошибка: {e}',
+  'track.score': 'оценка {s}', 'track.nothingSaved': 'Нечего сохранять: нет найденных треков', 'track.saved': 'Сохранено: {path}',
+  'track.noYt': 'Нет найденных треков с YouTube', 'track.manual': 'Открыть поиск:', 'track.urlPh': 'ссылка на YouTube, SoundCloud или любую страницу',
+  'col.track': 'Трек', 'col.where': 'Где играет', 'col.match': 'Совпадение', 'col.artist': 'Артист', 'col.title': 'Название',
+  'col.year': 'Год', 'col.label': 'Лейбл', 'col.in': 'Где', 'col.added': 'Добавлено', 'col.file': 'Файл', 'col.folder': 'Папка',
+  'col.user': 'Пользователь', 'col.format': 'Формат', 'col.bitrate': 'Битрейт', 'col.length': 'Длина', 'col.size': 'Размер',
+  'col.queue': 'Очередь', 'col.quality': 'Качество', 'col.progress': 'Прогресс', 'col.speed': 'Скорость', 'col.state': 'Состояние',
+  'act.play': 'Слушать', 'act.retry': 'Искать заново', 'act.link': 'Своя ссылка', 'act.similar': 'Похожие (cosine.club)',
+  'act.discogs': 'Discogs: релиз, вонтлист, коллекция', 'act.slsk': 'Искать на Soulseek', 'act.manual': 'Ручной поиск: YouTube, SoundCloud, Discogs, Beatport, Bandcamp',
+  'act.openDg': 'Открыть на Discogs', 'act.openBc': 'Открыть на Bandcamp', 'act.addAfter': 'Добавить в треклист после этого трека',
+  'act.save': 'Сохранить', 'act.show': 'Показать', 'act.cancel': 'Отменить', 'act.remove': 'Убрать из списка', 'act.removeBtn': 'Убрать',
+  'act.folder': 'Папка', 'act.reveal': 'Показать в Проводнике', 'act.retryCopy': 'Скопировать снова', 'act.findDg': 'Найти на Discogs',
+  'dg.searching': 'Ищу релиз на Discogs…', 'dg.notFound': 'Релиз на Discogs не найден. Вставь ссылку сам:',
+  'dg.want': 'В вонтлист', 'dg.coll': 'В коллекцию', 'dg.wrong': 'Не тот релиз', 'dg.linkPh': 'ссылка на релиз Discogs или его номер',
+  'sim.searching': 'Ищу похожие на cosine.club…', 'sim.none': 'cosine.club не знает этот трек.',
+  'lib.sync': 'Синхронизация', 'lib.update': 'Обновить', 'lib.bcSync': 'Войти и обновить', 'lib.bcShow': 'Показать окно',
+  'lib.filter': 'Фильтр', 'lib.searchPh': 'артист, название, лейбл', 'lib.fHunt': 'Хочу, и нигде нет в коллекции',
+  'lib.fWant': 'Все хотелки', 'lib.fHave': 'Коллекция', 'lib.fAll': 'Всё', 'lib.hidden': 'скрытые',
+  'lib.count': '{n} из {total}', 'lib.playAll': 'Слушать список подряд',
+  'lib.emptyT': 'Библиотека пуста', 'lib.emptyB': 'Обнови Discogs или войди в Bandcamp слева, и сюда придут вонтлисты и коллекции.',
+  'lib.noneT': 'Ничего не подходит', 'lib.noneB': 'Ослабь фильтр слева.', 'lib.more': 'Показать ещё {n}',
+  'lib.want': 'хочу', 'lib.have': 'есть', 'lib.hiddenChip': 'скрыт',
+  'sync.never': 'ещё не было', 'sync.justNow': 'только что', 'sync.min': '{n} мин назад', 'sync.h': '{n} ч назад', 'sync.d': '{n} дн назад',
+  'sync.line': '{n}, {ago}', 'sync.running': 'идёт…', 'sync.error': 'ошибка: {e}',
+  'sync.sync_starting': 'начинаю…', 'sync.sync_page': '{list}: страница {page} из {pages}',
+  'sync.bc_opening': 'открываю Bandcamp…', 'sync.bc_login': 'войди в Bandcamp в открывшемся окне',
+  'sync.bc_reading': 'читаю коллекцию…', 'sync.bc_received': 'получено {n}',
+  'list.want': 'вонтлист', 'list.collection': 'коллекция',
+  'slsk.legend': 'Поиск на Soulseek', 'slsk.queryPh': 'артист трек', 'slsk.search': 'Искать', 'slsk.stop': 'Стоп',
+  'slsk.for': 'Сверяю с треком: {t}', 'slsk.sending': 'отправляю запрос…',
+  'slsk.progress': 'Ищу: ответили {r}, аудиофайлов {f}', 'slsk.done': 'Готово: ответили {r}, аудиофайлов {f}',
+  'slsk.show': 'Показывать', 'slsk.fmtAll': 'Все форматы', 'slsk.fmtLossless': 'Только lossless (FLAC, WAV, AIFF)', 'slsk.fmtHq': 'Lossless и MP3 от 320',
+  'slsk.freeOnly': 'только со свободным слотом', 'slsk.filterPh': 'фильтр по имени файла',
+  'slsk.download': 'Скачать выбранное', 'slsk.downloadN': 'Скачать выбранное ({n})',
+  'slsk.hint': 'Двойной клик по файлу ставит его в загрузку. Ctrl и Shift выделяют несколько.',
+  'slsk.noCfg': 'slskd не подключён. Укажи адрес и API-ключ в', 'slsk.noCfgLink': 'настройках',
+  'slsk.emptyT': 'Здесь появятся файлы', 'slsk.emptyB': 'Введи запрос слева или нажми «S» у трека в треклисте или библиотеке.',
+  'slsk.filteredT': 'Всё отфильтровано', 'slsk.filteredB': 'Ослабь фильтр слева.',
+  'slsk.free': 'свободно', 'slsk.bits': '{n} бит', 'slsk.queued': 'В очереди загрузок: {n}',
+  'slsk.xferOff': 'Загрузки остаются на машине со slskd.', 'slsk.xferTo': 'Готовые загрузки копируются в {dest}.',
+  'slsk.xferInPlace': 'Готовые загрузки берутся на месте из {dest}.',
+  'slsk.matchDot': 'совпадение {m}',
+  'dl.title': 'Загрузки', 'dl.clear': 'Убрать завершённые', 'dl.empty': 'Загрузок пока нет.',
+  'dl.sum': 'качается и ждёт {a}, готово {d}', 'dl.inQueue': 'в очереди: {n}',
+  'dl.queued': 'в очереди', 'dl.active': 'качается', 'dl.fetching': 'копирую сюда', 'dl.done': 'готово', 'dl.doneServer': 'на сервере',
+  'dl.failed': 'ошибка', 'dl.deliver_failed': 'не скопировалось',
+  'st.ytdlp': 'yt-dlp', 'st.ytdlpPct': 'yt-dlp {n}%', 'st.ytdlpUpd': 'yt-dlp: обновляю', 'st.ytdlpErr': 'yt-dlp: ошибка',
+  'st.slskd': 'slskd', 'st.slskdOff': 'slskd: не подключён', 'st.slskdDown': 'slskd: нет связи',
+  'settings.title': 'Настройки', 'settings.general': 'Общие', 'settings.lang': 'Язык',
+  'settings.nativeFrame': 'системная рамка окна (после перезапуска)',
+  'settings.dgToken': 'Personal token', 'settings.dgHint': 'Токен выдаётся на', 'settings.cosHint': 'Ключ на',
+  'settings.connectedAs': 'Подключён как {u}', 'settings.notConnected': 'Не подключён',
+  'settings.apiKey': 'API-ключ', 'settings.address': 'Адрес',
+  'settings.slHint': 'Ключ задаётся в slskd.yml, раздел web → authentication → api_keys.',
+  'settings.secretSet': 'сохранён, оставь пустым, чтобы не менять', 'settings.secretUnset': 'не задан',
+  'settings.reset': 'Удалить ключи Discogs и cosine', 'settings.cancel': 'Отмена', 'settings.save': 'Сохранить',
+  'xfer.legend': 'Загрузки на этот компьютер', 'xfer.mode': 'Забирать файлы', 'xfer.mOff': 'Оставлять на машине со slskd',
+  'xfer.mFolder': 'Из папки (этот же комп, сетевая шара)', 'xfer.mHttp': 'По HTTP(S)', 'xfer.mSftp': 'По SFTP',
+  'xfer.hOff': 'slskd оставляет файлы там, куда скачал. Выбери, как забирать их сюда.',
+  'xfer.hFolder': 'Если slskd работает на этом компе или его папка загрузок доступна здесь как диск или шара.',
+  'xfer.hHttp': 'Любой файловый сервер, смотрящий в папку загрузок slskd: tailscale serve, Caddy, nginx, веб-доступ NAS.',
+  'xfer.hSftp': 'Читает папку загрузок slskd по SSH. На сервер ничего ставить не нужно.',
+  'xfer.folder': 'Папка загрузок slskd', 'xfer.inPlace': 'брать файлы на месте, не копировать',
+  'xfer.user': 'Пользователь', 'xfer.password': 'Пароль', 'xfer.optional': 'необязательно',
+  'xfer.httpHint': 'Адрес должен вести прямо в папку загрузок slskd.',
+  'xfer.host': 'Хост и порт', 'xfer.remoteDir': 'Папка загрузок на сервере', 'xfer.auth': 'Вход',
+  'xfer.aAgent': 'SSH-агент (OpenSSH, KeePassXC…)', 'xfer.aKey': 'Файл ключа', 'xfer.aPass': 'Пароль',
+  'xfer.keyFile': 'Файл ключа', 'xfer.passphrase': 'Пароль от ключа',
+  'xfer.hostKey': 'Ключ сервера: {fp}', 'xfer.hostKeyNone': 'Ключ сервера запомнится при первом подключении.', 'xfer.forget': 'Забыть',
+  'xfer.dest': 'Сохранять в', 'xfer.delete': 'удалять с машины со slskd после копирования',
+  'xfer.warn': 'После проверенного копирования файл удаляется с машины со slskd. Сними галочку, чтобы там оставалась копия.',
+  'xfer.test': 'Проверить связь', 'xfer.testing': 'проверяю…', 'xfer.testOk': 'Работает. Прочитал {f}.', 'xfer.testOkEmpty': 'Подключился. Папка загрузок пуста, читать пока нечего.',
+  'msg.added_want': 'Добавлено в вонтлист', 'msg.added_collection': 'Добавлено в коллекцию (Uncategorized)',
+  'msg.already_in_collection': 'Уже в коллекции ({n} шт.), дубль не добавляю',
+  'err.bad_request': 'Плохой запрос', 'err.empty_line': 'Пустая строка', 'err.empty_query': 'Введи, что искать',
+  'err.no_files_selected': 'Не выбраны файлы', 'err.no_release_id': 'Нет номера релиза', 'err.bad_url': 'Плохая ссылка', 'err.unavailable': 'Недоступно',
+  'err.discogs_not_connected': 'Сначала подключи Discogs в настройках', 'err.discogs_token_rejected': 'Discogs не принял токен',
+  'err.cosine_not_connected': 'Сначала добавь ключ cosine.club в настройках', 'err.cosine_key_rejected': 'cosine.club не принял ключ',
+  'err.slskd_not_configured': 'Укажи адрес slskd в настройках', 'err.slskd_rejected': 'slskd не отвечает или не принял ключ',
+  'err.master_release_link': 'Нужна ссылка на конкретный релиз, а не на master', 'err.bad_release_link': 'Не понял ссылку или номер релиза',
+  'err.nothing_to_play': 'Не нашлось, что играть', 'err.bc_window_unavailable': 'Окно Bandcamp недоступно',
+  'err.bc_timeout': 'Bandcamp не ответил вовремя', 'err.bc_window_closed': 'Окно Bandcamp закрыли до конца синхронизации',
+  'err.xfer_not_configured': 'Выбери в настройках, как забирать файлы', 'err.xfer_not_found': 'Файл не найден в папке загрузок slskd',
+  'err.xfer_size_mismatch': 'У скопированного файла не тот размер', 'err.xfer_remote_failed': 'Загрузка не удалась на slskd',
+  'err.sftp_hostkey_changed': 'Ключ SFTP-сервера изменился ({fingerprint}). Если так и должно быть, нажми «Забыть» рядом с ключом сервера.',
+  'err.sftp_no_agent': 'SSH-агент не найден', 'err.secret_store': 'Нет доступа к Диспетчеру учётных данных Windows',
+},
+};
+
+Object.assign(I18N.en, {
+  'app.tagline': 'digging companion: recommendations, playlists, Soulseek',
+  'tab.dig': 'Dig', 'tab.pl': 'Playlists',
+  'col.genre': 'Genre', 'col.because': 'Because of', 'col.source': 'Source', 'col.note': 'Note',
+  'dig.legend': 'Recommendations', 'dig.refresh': 'Refresh', 'dig.radio': 'Radio: play the feed',
+  'dig.keys': 'In the radio: → next, W want, B Bandcamp wishlist, P add to the last playlist, S Soulseek, X not for me.',
+  'dig.genres': 'Genres', 'dig.allGenres': 'All genres', 'dig.showSeen': 'include played',
+  'dig.count': '{n} shown', 'dig.because': '{t}', 'dig.becauseMore': '{t} +{n}',
+  'dig.emptyT': 'No recommendations yet', 'dig.emptyB': 'They are built from your wantlists and collections. Sync Discogs or Bandcamp in the Library tab, add a cosine.club key in Settings, then press Refresh.',
+  'dig.noneT': 'Nothing in this view', 'dig.noneB': 'Pick other genres or sources on the left.',
+  'dig.idle': '{n} recommendations', 'dig.never': 'not built yet',
+  'dig.buildingT': 'Building recommendations…', 'dig.buildingB': 'They show up here in batches while the first run reads your Bandcamp pages. Later runs only read new releases.',
+  'sync.rec_seeds': 'reading the library…', 'sync.rec_lookup': 'cosine: finding your tracks {n}/{total}',
+  'sync.rec_similar': 'cosine: similar tracks {n}/{total}', 'sync.rec_bandcamp': 'Bandcamp pages {n}/{total}',
+  'act.want': 'Add to the Discogs wantlist', 'act.bcWish': 'Add to the Bandcamp wishlist', 'act.dismiss': 'Not for me',
+  'act.addPl': 'Add to a playlist', 'act.note': 'Edit the note', 'act.choose': 'Choose a file',
+  'msg.added_bc_wish': 'Added to the Bandcamp wishlist', 'msg.addedPl': 'Added to {name}: {n}', 'msg.dupPl': 'Already in {name}',
+  'menu.newPl': 'New playlist…', 'menu.namePh': 'playlist name', 'menu.noPl': 'No playlists yet',
+  'pl.legend': 'Playlists', 'pl.new': 'New playlist', 'pl.namePh': 'name, e.g. Friday warm-up', 'pl.groupPh': 'group, e.g. Sets (optional)',
+  'pl.date': 'Event date', 'pl.color': 'Colour', 'pl.play': 'Play', 'pl.download': 'Download all', 'pl.export': 'Export folder',
+  'pl.edit': 'Edit', 'pl.delete': 'Delete', 'pl.confirmDel': 'Delete playlist "{name}"? Downloaded files stay where they are.',
+  'pl.meta': '{n} tracks, {d} downloaded', 'pl.noGroup': 'Ungrouped',
+  'pl.emptyT': 'This playlist is empty', 'pl.emptyB': 'Add tracks with "+" from Dig, the tracklist, the library or Soulseek results.',
+  'pl.noneT': 'No playlists yet', 'pl.noneB': 'Create one on the left: by genre, for an event, for a vinyl hunt.',
+  'pl.dlStarted': 'Queued {q}, searching Soulseek for {s}', 'pl.exported': 'Exported {f} files to {folder}{m}', 'pl.exportedMissing': ', {n} not downloaded yet',
+  'pl.st.saved': 'saved', 'pl.st.searching': 'searching Soulseek…', 'pl.st.choose': 'choose a file', 'pl.st.notfound': 'not found on Soulseek',
+  'pl.st.failed': 'failed', 'pl.st.queued': 'queued',
+  'pl.candidates': 'Pick a file:', 'pl.searchManually': 'Search manually', 'pl.retry': 'Search again', 'pl.dlThis': 'Download',
+  'pl.notePh': 'note', 'pl.drag': 'Drag to reorder',
+  'sim.unknown': 'cosine.club does not know this track yet.', 'sim.analyse': 'Analyse with cosine.club',
+  'sim.pending': 'cosine.club is analysing the track. This panel checks again every 30 seconds; it usually takes a few minutes.',
+  'sim.allowance': '({n} of {limit} analyses left today)', 'sim.failed': 'cosine.club could not analyse it: {r}',
+  'settings.cosAuto': 'send releases cosine.club does not know for analysis (up to 50 a day, wantlist first)',
+  'tab.search': 'Search', 'search.ph': 'Search Discogs: artist, release, label', 'search.go': 'Search', 'search.legend': 'Search on Discogs',
+  'search.vinyl': 'vinyl only', 'search.for': 'Results for "{q}"', 'search.count': '{n} of {total} shown', 'search.searching': 'Searching Discogs…',
+  'search.hint': 'Discogs opens the release page, Bandcamp finds it there, ≈ finds similar tracks on cosine.club, W adds to the Discogs wantlist, ♡ to the Bandcamp wishlist.',
+  'search.emptyT': 'Search Discogs', 'search.emptyB': 'Type an artist, release or label in the box at the top and press Enter.',
+  'search.noneT': 'Nothing found', 'search.noneB': 'Try fewer words, or untick "vinyl only".', 'search.more': 'Show more',
+  'sim.unknownRel': 'cosine.club does not know this release yet.', 'err.bc_not_found': 'Not found on Bandcamp',
+  'diag.legend': 'Diagnostics', 'diag.hint': 'Shows what an outside service really answers. Useful when something looks wrong.',
+  'diag.bcPage': 'Bandcamp page (parsed)', 'diag.cosLookup': 'cosine.club: look up a link', 'diag.cosMatch': 'cosine.club: match "Artist - Title"',
+  'diag.slskdFiles': 'slskd: downloads folder listing', 'diag.genres': 'Genres from tags (comma separated)', 'diag.run': 'Run',
+  'err.bc_login_needed': 'Sign in to Bandcamp again: press "Sign in and update" in the Library tab',
+  'err.bc_wish_failed': 'Bandcamp did not add it to the wishlist', 'err.playlist_not_found': 'Playlist not found',
+  'err.bc_window_closed': 'The Bandcamp window was closed before the task finished',
+});
+Object.assign(I18N.ru, {
+  'app.tagline': 'помощник диггера: рекомендации, плейлисты, Soulseek',
+  'tab.dig': 'Диггинг', 'tab.pl': 'Плейлисты',
+  'col.genre': 'Жанр', 'col.because': 'Потому что', 'col.source': 'Источник', 'col.note': 'Заметка',
+  'dig.legend': 'Рекомендации', 'dig.refresh': 'Обновить', 'dig.radio': 'Радио: играть ленту',
+  'dig.keys': 'В радио: → дальше, W в вонтлист, B в вишлист Bandcamp, P в последний плейлист, S Soulseek, X не моё.',
+  'dig.genres': 'Жанры', 'dig.allGenres': 'Все жанры', 'dig.showSeen': 'показывать прослушанные',
+  'dig.count': 'показано {n}', 'dig.because': '{t}', 'dig.becauseMore': '{t} +{n}',
+  'dig.emptyT': 'Рекомендаций пока нет', 'dig.emptyB': 'Они строятся из твоих вонтлистов и коллекций. Синхронизируй Discogs или Bandcamp на вкладке «Библиотека», добавь ключ cosine.club в настройках и нажми «Обновить».',
+  'dig.noneT': 'Здесь пусто', 'dig.noneB': 'Выбери другие жанры или источники слева.',
+  'dig.idle': 'рекомендаций: {n}', 'dig.never': 'ещё не строились',
+  'dig.buildingT': 'Собираю рекомендации…', 'dig.buildingB': 'Они появляются здесь пачками, пока первый прогон читает твои страницы Bandcamp. Следующие прогоны читают только новые релизы.',
+  'sync.rec_seeds': 'читаю библиотеку…', 'sync.rec_lookup': 'cosine: ищу твои треки {n}/{total}',
+  'sync.rec_similar': 'cosine: похожие треки {n}/{total}', 'sync.rec_bandcamp': 'страницы Bandcamp {n}/{total}',
+  'act.want': 'В вонтлист Discogs', 'act.bcWish': 'В вишлист Bandcamp', 'act.dismiss': 'Не моё',
+  'act.addPl': 'В плейлист', 'act.note': 'Изменить заметку', 'act.choose': 'Выбрать файл',
+  'msg.added_bc_wish': 'Добавлено в вишлист Bandcamp', 'msg.addedPl': 'Добавлено в «{name}»: {n}', 'msg.dupPl': 'Уже есть в «{name}»',
+  'menu.newPl': 'Новый плейлист…', 'menu.namePh': 'название плейлиста', 'menu.noPl': 'Плейлистов пока нет',
+  'pl.legend': 'Плейлисты', 'pl.new': 'Новый плейлист', 'pl.namePh': 'название, например «Пятница, разогрев»', 'pl.groupPh': 'группа, например «Сеты» (необязательно)',
+  'pl.date': 'Дата ивента', 'pl.color': 'Цвет', 'pl.play': 'Слушать', 'pl.download': 'Скачать всё', 'pl.export': 'Экспорт в папку',
+  'pl.edit': 'Изменить', 'pl.delete': 'Удалить', 'pl.confirmDel': 'Удалить плейлист «{name}»? Скачанные файлы останутся на месте.',
+  'pl.meta': 'треков {n}, скачано {d}', 'pl.noGroup': 'Без группы',
+  'pl.emptyT': 'Плейлист пуст', 'pl.emptyB': 'Добавляй треки кнопкой «+» из диггинга, треклиста, библиотеки или результатов Soulseek.',
+  'pl.noneT': 'Плейлистов пока нет', 'pl.noneB': 'Создай первый слева: под жанр, под ивент, под охоту за винилом.',
+  'pl.dlStarted': 'В очереди {q}, ищу на Soulseek {s}', 'pl.exported': 'Выгружено файлов: {f}, папка {folder}{m}', 'pl.exportedMissing': ', ещё не скачано: {n}',
+  'pl.st.saved': 'сохранён', 'pl.st.searching': 'ищу на Soulseek…', 'pl.st.choose': 'выбери файл', 'pl.st.notfound': 'нет на Soulseek',
+  'pl.st.failed': 'ошибка', 'pl.st.queued': 'в очереди',
+  'pl.candidates': 'Выбери файл:', 'pl.searchManually': 'Искать вручную', 'pl.retry': 'Искать снова', 'pl.dlThis': 'Скачать',
+  'pl.notePh': 'заметка', 'pl.drag': 'Перетащи, чтобы поменять порядок',
+  'sim.unknown': 'cosine.club пока не знает этот трек.', 'sim.analyse': 'Проанализировать в cosine.club',
+  'sim.pending': 'cosine.club анализирует трек. Панель проверяет раз в 30 секунд, обычно это занимает несколько минут.',
+  'sim.allowance': '(сегодня осталось {n} из {limit})', 'sim.failed': 'cosine.club не смог проанализировать: {r}',
+  'settings.cosAuto': 'отправлять на анализ релизы, которых нет в cosine.club (до 50 в день, сначала вонтлист)',
+  'tab.search': 'Поиск', 'search.ph': 'Поиск по Discogs: артист, релиз, лейбл', 'search.go': 'Найти', 'search.legend': 'Поиск по Discogs',
+  'search.vinyl': 'только винил', 'search.for': 'Результаты по «{q}»', 'search.count': 'показано {n} из {total}', 'search.searching': 'Ищу на Discogs…',
+  'search.hint': 'Discogs открывает страницу релиза, Bandcamp ищет его там, ≈ похожие на cosine.club, W в вонтлист Discogs, ♡ в вишлист Bandcamp.',
+  'search.emptyT': 'Поиск по Discogs', 'search.emptyB': 'Введи артиста, релиз или лейбл в поле сверху и нажми Enter.',
+  'search.noneT': 'Ничего не нашлось', 'search.noneB': 'Попробуй меньше слов или сними галочку «только винил».', 'search.more': 'Показать ещё',
+  'sim.unknownRel': 'cosine.club пока не знает этот релиз.', 'err.bc_not_found': 'На Bandcamp не нашлось',
+  'diag.legend': 'Диагностика', 'diag.hint': 'Показывает, что на самом деле отвечает внешний сервис. Пригодится, если что-то выглядит не так.',
+  'diag.bcPage': 'Страница Bandcamp (разобранная)', 'diag.cosLookup': 'cosine.club: найти по ссылке', 'diag.cosMatch': 'cosine.club: сопоставить «Артист - Название»',
+  'diag.slskdFiles': 'slskd: содержимое папки загрузок', 'diag.genres': 'Жанры по тегам (через запятую)', 'diag.run': 'Запустить',
+  'err.bc_login_needed': 'Войди в Bandcamp заново: кнопка «Войти и обновить» на вкладке «Библиотека»',
+  'err.bc_wish_failed': 'Bandcamp не добавил релиз в вишлист', 'err.playlist_not_found': 'Плейлист не найден',
+  'err.bc_window_closed': 'Окно Bandcamp закрыли до конца задачи',
+});
+// genre names shown in the UI
+const GENRE_RU = {'Electronic':'Электроника','Metal':'Метал','Rock':'Рок','Hip Hop':'Хип-хоп','Jazz':'Джаз','Funk / Soul':'Фанк / соул','Pop':'Поп',
+  'Reggae':'Регги','Latin':'Латино','Folk, World & Country':'Фолк, world и кантри','Blues':'Блюз','Classical':'Классика','Stage & Screen':'Саундтреки','Other':'Другое'};
+const genreName = g => lang === 'ru' ? (GENRE_RU[g] || g) : g;
+
+const $=id=>document.getElementById(id);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+
+// ---------- i18n ----------
+
+Object.assign(I18N.en, {
+  'slsk.noCfg': 'Soulseek is not set up yet. Turn it on in', 'slsk.xferBuiltin': 'Downloads go to {dest}.',
+  'err.slskd_not_configured': 'Set up Soulseek in Settings',
+  'st.slOff': 'Soulseek: off', 'st.slNoLogin': 'Soulseek: enter your login in Settings', 'st.slInstalling': 'Soulseek: downloading slskd {p}%',
+  'st.slStarting': 'Soulseek: starting…', 'st.slFailed': 'Soulseek: stopped', 'st.slConnecting': 'Soulseek: connecting…', 'st.slOn': 'Soulseek: {u}',
+  'sl.mode': 'Client', 'sl.mBuiltin': 'Built-in (recommended)', 'sl.mServer': 'My own slskd server', 'sl.mOff': 'Off',
+  'sl.h_builtin': 'DBuddy runs Soulseek for you in the background. Only your Soulseek login is needed.',
+  'sl.h_server': 'For people who already run slskd on another machine, such as a home server.',
+  'sl.h_off': 'Soulseek search and downloads are turned off.',
+  'sl.user': 'Username', 'sl.userHint': 'No account yet? Pick any free name and a password: Soulseek creates the account on the first sign-in. Signing in with the same name elsewhere (Nicotine+, SoulseekQt) signs you out here.',
+  'sl.downloads': 'Downloads folder', 'sl.choose': 'Choose…', 'sl.dlTitle': 'Folder for Soulseek downloads',
+  'sl.port': 'Listening port', 'sl.portHint': 'Downloads work without it, but more people can reach you if port {p} (TCP) is forwarded on your router.',
+  'sh.title': 'Shared folders', 'sh.rescan': 'Rescan', 'sh.add': 'Add', 'sh.remove': 'Stop sharing',
+  'sh.pathPh': 'Folder to share', 'sh.aliasPh': 'Name (optional)', 'sh.pickTitle': 'Folder to share on Soulseek',
+  'sh.none': 'Nothing shared yet. Many Soulseek users only let people download who share something back.',
+  'sh.noneRemote': 'The server shares nothing.', 'sh.missing': 'folder missing', 'sh.files': '{n} files',
+  'sh.aliasTip': 'Other users see this folder as "{a}"', 'sh.scanning': 'Scanning… {p}%', 'sh.pending': 'Changes waiting for a rescan',
+  'sh.total': '{f} files in {d} folders',
+  'sh.hintBuiltin': 'Changes apply right away and start a rescan. The name is what other users see instead of the folder name.',
+  'sh.hintServer': 'Paths are folders on the server, as slskd sees them.',
+  'sh.remoteOff': 'To edit these from DBuddy, set remote_configuration: true in the server\'s slskd.yml and restart slskd.',
+  'sh.saveFirst': 'Save the settings to manage shared folders for this client.',
+  'err.slsk_no_login': 'Enter your Soulseek login in Settings', 'err.slskd_builtin_starting': 'Soulseek is starting, try again in a moment',
+  'err.slskd_install_failed': 'Could not download slskd', 'err.slskd_start_failed': 'Could not start slskd', 'err.slskd_exited': 'slskd stopped unexpectedly',
+  'err.slskd_unsupported': 'The built-in Soulseek client is not available for this system',
+  'err.share_bad_path': 'Choose a folder first', 'err.share_not_folder': 'Not a folder: {path}', 'err.share_exists': 'Already shared: {path}',
+  'err.share_remote_config_off': 'The server\'s slskd does not allow changing its settings (remote_configuration is off)',
+  'err.share_save_failed': 'slskd did not accept the new settings', 'err.no_folder_picker': 'The folder picker is not available, type the path instead',
+  'err.bad_port': 'The port must be a number from 1024 to 65535',
+  'wiz.title': 'Set up DBuddy', 'wiz.open': 'Run the setup assistant…', 'wiz.count': 'Step {i} of {n}',
+  'wiz.helloT': 'Welcome to DBuddy', 'wiz.helloB': 'A few short steps connect your record collection and Soulseek. Every step can be skipped and changed later in Settings.',
+  'wiz.dgB': 'Your Discogs wantlist and collection feed the recommendations, and search runs on Discogs.',
+  'wiz.dg1': 'Open', 'wiz.dg2': 'Press "Generate new token".', 'wiz.dg3': 'Copy the token and paste it here.',
+  'wiz.bcB': 'Sign in to Bandcamp to bring in your collection and wishlist. DBuddy opens a Bandcamp window, you sign in there as usual and close it.',
+  'wiz.bcBtn': 'Sign in to Bandcamp', 'wiz.bcHint': 'Your password stays with Bandcamp. DBuddy only keeps the signed-in session.', 'wiz.bcOpened': 'Bandcamp window opened',
+  'wiz.cosB': 'cosine.club finds tracks that sound alike. A free account gives you an API key.',
+  'wiz.cos1': 'Sign in and open', 'wiz.cos2': 'Create a key and paste it here.',
+  'wiz.slB': 'Soulseek is where DBuddy finds files to download.',
+  'wiz.slBuiltin': 'DBuddy downloads and runs the Soulseek client itself. Nothing else to install.',
+  'wiz.slServer': 'You already run slskd somewhere else and want DBuddy to use it.',
+  'wiz.slServerHint': 'The API key is in slskd.yml under web → authentication → api_keys. Copying files to this computer is set up later in Settings.',
+  'wiz.shB': 'Choose folders to share with other Soulseek users. Sharing is optional, but many people only let you download if you share something back.',
+  'wiz.doneT': 'All set', 'wiz.doneB': 'You can change any of this in Settings. Your library syncs in the background.',
+  'wiz.later': 'Set up later', 'wiz.back': 'Back', 'wiz.skip': 'Skip', 'wiz.next': 'Next', 'wiz.start': 'Start', 'wiz.finish': 'Start digging',
+  'wiz.checking': 'Checking…', 'wiz.saved': 'Key saved', 'wiz.skipped': 'skipped',
+  'wiz.slNeed': 'Enter a Soulseek username and password, or skip this step.', 'wiz.slNeedUrl': 'Enter the slskd address, or skip this step.',
+  'wiz.slOnBuiltin': 'built-in, as {u}', 'wiz.slOnServer': 'your slskd server',
+  'diag.slskdLog': 'Built-in Soulseek: status and slskd log',
+});
+Object.assign(I18N.ru, {
+  'slsk.noCfg': 'Soulseek ещё не настроен. Включи его в', 'slsk.xferBuiltin': 'Загрузки сохраняются в {dest}.',
+  'err.slskd_not_configured': 'Настрой Soulseek в настройках',
+  'st.slOff': 'Soulseek: выключен', 'st.slNoLogin': 'Soulseek: укажи логин в настройках', 'st.slInstalling': 'Soulseek: скачиваю slskd {p}%',
+  'st.slStarting': 'Soulseek: запускается…', 'st.slFailed': 'Soulseek: остановлен', 'st.slConnecting': 'Soulseek: подключение…', 'st.slOn': 'Soulseek: {u}',
+  'sl.mode': 'Клиент', 'sl.mBuiltin': 'Встроенный (рекомендуется)', 'sl.mServer': 'Свой сервер slskd', 'sl.mOff': 'Выключен',
+  'sl.h_builtin': 'DBuddy сам запускает Soulseek в фоне. Нужен только логин Soulseek.',
+  'sl.h_server': 'Для тех, у кого slskd уже работает на другой машине, например на домашнем сервере.',
+  'sl.h_off': 'Поиск и загрузки через Soulseek выключены.',
+  'sl.user': 'Имя', 'sl.userHint': 'Нет аккаунта? Придумай свободное имя и пароль: Soulseek создаст аккаунт при первом входе. Вход под тем же именем в другом клиенте (Nicotine+, SoulseekQt) выкинет тебя отсюда.',
+  'sl.downloads': 'Папка загрузок', 'sl.choose': 'Выбрать…', 'sl.dlTitle': 'Папка для загрузок Soulseek',
+  'sl.port': 'Порт', 'sl.portHint': 'Качать можно и без этого, но до тебя достучится больше людей, если пробросить порт {p} (TCP) на роутере.',
+  'sh.title': 'Общие папки', 'sh.rescan': 'Пересканировать', 'sh.add': 'Добавить', 'sh.remove': 'Убрать из общих',
+  'sh.pathPh': 'Папка для раздачи', 'sh.aliasPh': 'Имя (необязательно)', 'sh.pickTitle': 'Папка для раздачи в Soulseek',
+  'sh.none': 'Пока ничего не раздаётся. Многие в Soulseek дают качать только тем, кто что-то раздаёт в ответ.',
+  'sh.noneRemote': 'Сервер ничего не раздаёт.', 'sh.missing': 'папки нет', 'sh.files': '{n} файлов',
+  'sh.aliasTip': 'Другие видят эту папку как «{a}»', 'sh.scanning': 'Сканирую… {p}%', 'sh.pending': 'Изменения ждут пересканирования',
+  'sh.total': '{f} файлов в {d} папках',
+  'sh.hintBuiltin': 'Изменения применяются сразу и запускают пересканирование. Имя другие видят вместо названия папки.',
+  'sh.hintServer': 'Пути — это папки на сервере, как их видит slskd.',
+  'sh.remoteOff': 'Чтобы менять их из DBuddy, поставь remote_configuration: true в slskd.yml на сервере и перезапусти slskd.',
+  'sh.saveFirst': 'Сохрани настройки, чтобы управлять общими папками этого клиента.',
+  'err.slsk_no_login': 'Укажи логин Soulseek в настройках', 'err.slskd_builtin_starting': 'Soulseek запускается, попробуй через минуту',
+  'err.slskd_install_failed': 'Не удалось скачать slskd', 'err.slskd_start_failed': 'Не удалось запустить slskd', 'err.slskd_exited': 'slskd неожиданно остановился',
+  'err.slskd_unsupported': 'Встроенный Soulseek недоступен для этой системы',
+  'err.share_bad_path': 'Сначала выбери папку', 'err.share_not_folder': 'Это не папка: {path}', 'err.share_exists': 'Уже раздаётся: {path}',
+  'err.share_remote_config_off': 'slskd на сервере не разрешает менять настройки (remote_configuration выключен)',
+  'err.share_save_failed': 'slskd не принял новые настройки', 'err.no_folder_picker': 'Выбор папки недоступен, впиши путь вручную',
+  'err.bad_port': 'Порт — число от 1024 до 65535',
+  'wiz.title': 'Настройка DBuddy', 'wiz.open': 'Запустить помощник настройки…', 'wiz.count': 'Шаг {i} из {n}',
+  'wiz.helloT': 'Добро пожаловать в DBuddy', 'wiz.helloB': 'Несколько коротких шагов подключат твою коллекцию и Soulseek. Любой шаг можно пропустить и поменять потом в настройках.',
+  'wiz.dgB': 'Вонтлист и коллекция Discogs питают рекомендации, а поиск идёт по Discogs.',
+  'wiz.dg1': 'Открой', 'wiz.dg2': 'Нажми «Generate new token».', 'wiz.dg3': 'Скопируй токен и вставь сюда.',
+  'wiz.bcB': 'Войди в Bandcamp, чтобы подтянуть коллекцию и вишлист. DBuddy откроет окно Bandcamp, входишь там как обычно и закрываешь его.',
+  'wiz.bcBtn': 'Войти в Bandcamp', 'wiz.bcHint': 'Пароль остаётся у Bandcamp. DBuddy хранит только сессию входа.', 'wiz.bcOpened': 'Окно Bandcamp открыто',
+  'wiz.cosB': 'cosine.club находит похоже звучащие треки. Бесплатный аккаунт даёт API-ключ.',
+  'wiz.cos1': 'Войди и открой', 'wiz.cos2': 'Создай ключ и вставь сюда.',
+  'wiz.slB': 'Через Soulseek DBuddy находит файлы для загрузки.',
+  'wiz.slBuiltin': 'DBuddy сам скачает и запустит клиент Soulseek. Больше ничего ставить не надо.',
+  'wiz.slServer': 'У тебя уже где-то работает slskd, и DBuddy должен пользоваться им.',
+  'wiz.slServerHint': 'API-ключ лежит в slskd.yml, раздел web → authentication → api_keys. Копирование файлов на этот компьютер настраивается потом в настройках.',
+  'wiz.shB': 'Выбери папки, которые будут видны другим в Soulseek. Это необязательно, но многие дают качать только тем, кто что-то раздаёт.',
+  'wiz.doneT': 'Готово', 'wiz.doneB': 'Всё это можно поменять в настройках. Библиотека синхронизируется в фоне.',
+  'wiz.later': 'Настроить потом', 'wiz.back': 'Назад', 'wiz.skip': 'Пропустить', 'wiz.next': 'Далее', 'wiz.start': 'Начать', 'wiz.finish': 'Начать диггинг',
+  'wiz.checking': 'Проверяю…', 'wiz.saved': 'Ключ сохранён', 'wiz.skipped': 'пропущено',
+  'wiz.slNeed': 'Укажи имя и пароль Soulseek или пропусти шаг.', 'wiz.slNeedUrl': 'Укажи адрес slskd или пропусти шаг.',
+  'wiz.slOnBuiltin': 'встроенный, как {u}', 'wiz.slOnServer': 'твой сервер slskd',
+  'diag.slskdLog': 'Встроенный Soulseek: статус и лог slskd',
+});
+let lang=ls.get('lang','en');if(!I18N[lang])lang='en';
+function t(key,args){let s=(I18N[lang]&&I18N[lang][key])??I18N.en[key]??key;
+  if(args)s=s.replace(/\{(\w+)\}/g,(m,k)=>args[k]!=null?args[k]:m);return s}
+function applyStatic(){document.documentElement.lang=lang;
+  document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
+  document.querySelectorAll('[data-i18n-ph]').forEach(e=>e.placeholder=t(e.dataset.i18nPh));
+  document.querySelectorAll('[data-i18n-title]').forEach(e=>e.title=t(e.dataset.i18nTitle))}
+// errors from the backend carry a code; translate it, keep upstream detail as is
+function errText(e){if(e&&e.code){const k='err.'+e.code;const base=(I18N[lang][k]||I18N.en[k])?t(k,e.args):e.message;
+    return e.detail&&!/\{/.test(base)&&!base.includes(e.detail)?base+': '+e.detail:base}
+  return e&&e.message||String(e)}
+function codeText(s){if(!s)return'';const [code,detail]=s.split('|');const k='err.'+code;
+  return I18N.en[k]?t(k)+(detail?': '+detail:''):s}
+
+function el(tag,text,props){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(props)Object.assign(e,props);return e}
+async function post(url,body,signal){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{}),signal});
+  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||('HTTP '+r.status));Object.assign(e,{code:j.code,args:j.args,detail:j.detail});throw e}return j}
+async function get(url){const r=await fetch(url);const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(j.error||('HTTP '+r.status));Object.assign(e,{code:j.code,args:j.args,detail:j.detail});throw e}return j}
+const say=m=>{$('msg').textContent=m||''};
+const openExt=url=>post('/api/open',{url}).catch(e=>say(errText(e)));
+const fmtTime=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const units=()=>lang==='ru'?['КБ','МБ','ГБ','КБ/с','МБ/с']:['KB','MB','GB','KB/s','MB/s'];
+const fmtSize=b=>{const u=units();return b>=1<<30?(b/(1<<30)).toFixed(1)+' '+u[2]:b>=1<<20?(b/(1<<20)).toFixed(1)+' '+u[1]:Math.max(1,Math.round(b/1024))+' '+u[0]};
+const fmtSpeed=b=>{const u=units();return b>0?(b>=1<<20?(b/(1<<20)).toFixed(1)+' '+u[4]:Math.round(b/1024)+' '+u[3]):''};
+function td(content,cls){const c=el('td',null,cls?{className:cls}:null);if(content instanceof Node)c.append(content);else if(content!=null)c.textContent=content;return c}
+function btn(text,title,onclick,cls){return el('button',text,{className:'btn sm'+(cls?' '+cls:''),title,onclick:e=>{e.stopPropagation();onclick(e)}})}
+function link(text,href){return el('a',text,{href})}
+function stars(n){const s=el('span',null,{className:'stars'});s.append('★'.repeat(n),el('s','★'.repeat(4-n)));return s}
+function meter(v,weak){const m=el('span',null,{className:'meter'+(weak?' weak':'')});const i=el('i');i.style.width=Math.max(0,Math.min(1,v))*100+'%';m.append(i);return m}
+
+// external links open in the system browser
+document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a)return;
+  if(a.getAttribute('href')==='#'){e.preventDefault();return}
+  if(/^https?:/.test(a.href)&&!a.href.startsWith(location.origin)){e.preventDefault();openExt(a.href)}},true);
+
+// ---- window ----
+const win=a=>post('/api/window',{action:a}).catch(()=>{});
+$('wMin').onclick=()=>win('minimise');$('wMax').onclick=()=>win('maximise');$('wClose').onclick=()=>win('close');
+$('titlebar').ondblclick=e=>{if(!e.target.closest('button'))win('maximise')};
+
+// ---- tabs ----
+let tabNow='track';
+const PANES={dig:'Dig',search:'Search',pl:'Pl',track:'Track',lib:'Lib',slsk:'Slsk'};
+function tab(name){if(!PANES[name])name='dig';tabNow=name;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===name));
+  for(const [k,v] of Object.entries(PANES)){$('s'+v).hidden=$('c'+v).hidden=k!==name}
+  ls.set('tab',name);
+  if(name==='lib'){loadLib();pollSync()}
+  if(name==='slsk')pollDl();
+  if(name==='dig'){loadDig();pollSync()}
+  if(name==='pl')loadPlaylists()}
+document.querySelectorAll('.tab').forEach(x=>x.onclick=()=>tab(x.dataset.tab));
+
+// ---- status bar lamps ----
+const lamp=(id,state)=>{$(id).className='lamp'+(state?' '+state:'')};
+let ytState={state:'downloading'};
+function showYt(){const s=ytState;
+  lamp('lYt',{ready:'ok',downloading:'busy',updating:'busy',error:'bad'}[s.state]);
+  $('stYt').textContent=s.state==='downloading'?t('st.ytdlpPct',{n:s.percent||0}):s.state==='updating'?t('st.ytdlpUpd'):s.state==='error'?t('st.ytdlpErr'):t('st.ytdlp');
+  $('stYt').title=s.error||''}
+(async function pollYt(){
+  try{ytState=await get('/api/ytdlp');showYt();if(ytState.state==='ready'||ytState.state==='error')return setTimeout(pollYt,30000)}catch{}
+  setTimeout(pollYt,700)})();
+
+// ================= SETTINGS =================
+let settings={};
+function applySettings(s){settings=s;
+  lamp('lDg2',s.discogs_user?'ok':'');lamp('lCos',s.cosine_key?'ok':'');
+  $('sNoCfg').hidden=!!s.slsk_ready;
+  $('winBtns').hidden=s.native_frame==='1';$('titlebar').style.setProperty('--wails-draggable',s.native_frame==='1'?'none':'drag');
+  showXferNote()}
+function showXferNote(){const s=settings;const dest=s.xfer_dest||s.xfer_dest_default||'';
+  if(s.slsk_mode==='builtin'){$('sXfer').textContent=t('slsk.xferBuiltin',{dest:s.slsk_downloads||s.slsk_downloads_default||''});return}
+  $('sXfer').textContent=!s.xfer_mode?t('slsk.xferOff'):s.xfer_mode==='folder'&&s.xfer_in_place==='1'?t('slsk.xferInPlace',{dest:s.xfer_folder}):t('slsk.xferTo',{dest})}
+get('/api/settings').then(applySettings).catch(()=>{});
+
+const secretPh=(id,set)=>{$(id).value='';$(id).placeholder=t(set?'settings.secretSet':'settings.secretUnset')};
+function fillCfg(){const s=settings;
+  $('cfgLang').value=lang;$('nativeFrame').checked=s.native_frame==='1';$('cosAuto').checked=s.cosine_autosubmit!=='0';
+  $('cfgDg').textContent=s.discogs_user?t('settings.connectedAs',{u:s.discogs_user}):t('settings.notConnected');
+  secretPh('dtok',s.discogs_token);secretPh('ckey',s.cosine_key);secretPh('slKey',s.slskd_key);
+  secretPh('xHttpPass',s.xfer_http_pass);secretPh('xSecret',s.xfer_sftp_secret);
+  $('slUrl').value=s.slskd_url||'';
+  $('slMode').value=s.slsk_mode||'off';$('slUser').value=s.slsk_username||'';secretPh('slPass',s.slsk_password);
+  $('slDl').value=s.slsk_downloads||'';$('slDl').placeholder=s.slsk_downloads_default||'';
+  $('slPort').value=s.slsk_listen_port||'';$('slPort').placeholder=String(s.slsk_listen_port_default||50300);
+  slForm();
+  $('xMode').value=s.xfer_mode||'';$('xFolder').value=s.xfer_folder||'';$('xInPlace').checked=s.xfer_in_place==='1';
+  $('xUrl').value=s.xfer_http_url||'';$('xHttpUser').value=s.xfer_http_user||'';
+  $('xHost').value=s.xfer_sftp_host||'';$('xPort').value=s.xfer_sftp_port||'';$('xUser').value=s.xfer_sftp_user||'';
+  $('xDir').value=s.xfer_sftp_dir||'';$('xAuth').value=s.xfer_sftp_auth||'agent';$('xKey').value=s.xfer_sftp_keyfile||'';
+  $('xDest').value=s.xfer_dest||'';$('xDest').placeholder=s.xfer_dest_default||'';
+  $('xDelete').checked=s.xfer_delete!=='0';
+  $('xTestRes').textContent='';$('xTestRes').className='hint grow';
+  showHostKey();xferForm()}
+function showHostKey(){const box=$('xHostKey');box.replaceChildren();
+  if(settings.xfer_sftp_hostkey_fp){box.append(t('xfer.hostKey',{fp:settings.xfer_sftp_hostkey_fp}),' ',
+    el('a',t('xfer.forget'),{href:'#',onclick:async e=>{e.preventDefault();try{applySettings(await post('/api/settings',{forget_hostkey:true}));showHostKey()}catch(x){$('cfgMsg').textContent=errText(x)}}}))}
+  else box.textContent=t('xfer.hostKeyNone')}
+// show the fields for the chosen mode, and the warning while deletion is on
+function xferForm(){const m=$('xMode').value;
+  document.querySelectorAll('.xsec[data-mode]').forEach(sec=>sec.hidden=!sec.dataset.mode.split(' ').includes(m));
+  $('xModeHint').textContent=t({'':'xfer.hOff',folder:'xfer.hFolder',http:'xfer.hHttp',sftp:'xfer.hSftp'}[m]);
+  const inPlace=m==='folder'&&$('xInPlace').checked;
+  $('xDest').closest('label').hidden=inPlace;$('xDelRow').hidden=inPlace;
+  $('xWarn').hidden=!m||inPlace||!$('xDelete').checked;
+  const a=$('xAuth').value;$('xKeyRow').hidden=a!=='key';$('xSecRow').hidden=a==='agent';
+  $('xSecLabel').textContent=t(a==='key'?'xfer.passphrase':'xfer.password')}
+for(const id of ['xMode','xInPlace','xDelete','xAuth'])$(id).onchange=xferForm;
+
+const openCfg=()=>{$('cfgMsg').textContent='';fillCfg();$('cfg').showModal()};
+$('gear').onclick=openCfg;$('openCfg').onclick=openCfg;$('cfgCancel').onclick=()=>$('cfg').close();
+function cfgBody(){const b={slskd_url:$('slUrl').value.trim(),
+    slsk_mode:$('slMode').value,slsk_username:$('slUser').value.trim(),slsk_listen_port:$('slPort').value.trim(),slsk_downloads:$('slDl').value.trim(),native_frame:$('nativeFrame').checked,cosine_autosubmit:$('cosAuto').checked,
+    xfer_mode:$('xMode').value,xfer_folder:$('xFolder').value.trim(),xfer_in_place:$('xInPlace').checked,
+    xfer_http_url:$('xUrl').value.trim(),xfer_http_user:$('xHttpUser').value.trim(),
+    xfer_sftp_host:$('xHost').value.trim(),xfer_sftp_port:$('xPort').value.trim(),xfer_sftp_user:$('xUser').value.trim(),
+    xfer_sftp_dir:$('xDir').value.trim(),xfer_sftp_auth:$('xAuth').value,xfer_sftp_keyfile:$('xKey').value.trim(),
+    xfer_dest:$('xDest').value.trim(),xfer_delete:$('xDelete').checked};
+  const sec={dtok:'discogs_token',ckey:'cosine_key',slKey:'slskd_key',xHttpPass:'xfer_http_pass',xSecret:'xfer_sftp_secret',slPass:'slsk_password'};
+  for(const [id,k] of Object.entries(sec))if($(id).value.trim())b[k]=$(id).value.trim();
+  return b}
+async function saveCfg(){applySettings(await post('/api/settings',cfgBody()));
+  if($('cfgLang').value!==lang){lang=$('cfgLang').value;ls.set('lang',lang);rerenderAll()}}
+$('cfgSave').onclick=async()=>{$('cfgSave').disabled=true;$('cfgMsg').textContent='';
+  try{await saveCfg();$('cfg').close();pollDl();pollSlState()}catch(e){$('cfgMsg').textContent=errText(e)}finally{$('cfgSave').disabled=false}};
+$('xTest').onclick=async()=>{$('xTestRes').className='hint grow';$('xTestRes').textContent=t('xfer.testing');$('cfgMsg').textContent='';
+  try{await saveCfg();fillCfgKeepTest();const r=await post('/api/xfer/test');
+    $('xTestRes').textContent=r.checked?t('xfer.testOk',{f:r.checked}):t('xfer.testOkEmpty');
+    if(r.fingerprint){settings.xfer_sftp_hostkey_fp=r.fingerprint;showHostKey()}}
+  catch(e){$('xTestRes').className='err grow';$('xTestRes').textContent=errText(e)}};
+function fillCfgKeepTest(){const res=$('xTestRes').textContent;fillCfg();$('xTestRes').textContent=res}
+$('cfgReset').onclick=async()=>{try{applySettings(await post('/api/settings',{clear:['discogs_token','cosine_key']}));fillCfg()}catch(e){$('cfgMsg').textContent=errText(e)}};
+$('cfgLang').onchange=()=>{lang=$('cfgLang').value;ls.set('lang',lang);rerenderAll();fillCfgKeepTest()};
+
+// expandable row under a table row
+function panel(tr,kind){let p=tr.nextElementSibling;
+  if(p&&p.classList.contains('prow')){if(p.dataset.kind===kind){p.remove();return null}p.remove()}
+  p=el('tr',null,{className:'prow'});p.dataset.kind=kind;const c=el('td');c.colSpan=tr.children.length;p.append(c);tr.after(p);return c}
+
+// ================= TRACKLIST =================
+let tracks=[],uid=0,cur=null,run=null;
+const isYT=h=>!!(h&&h.id&&h.source!=='soundcloud'&&!h.stream);
+const cls=x=>x.waiting?'wait':!x.hit||!x.hit.url?'miss':x.hit.ok?'ok':'weak';
+const playable=x=>x.hit&&x.hit.url&&(x.hit.ok||$('playWeak').checked)&&(isYT(x.hit)||x.hit.source==='soundcloud'||x.hit.stream);
+
+$('text').value=ls.get('text','');$('text').oninput=()=>ls.set('text',$('text').value);
+
+function status(){const c={ok:0,weak:0,miss:0,wait:0};tracks.forEach(x=>c[cls(x)]++);
+  $('status').textContent=tracks.length?t('track.status',{done:tracks.length-c.wait,n:tracks.length,ok:c.ok,weak:c.weak,miss:c.miss}):'';
+  $('nTrack').textContent=tracks.length||'';$('tlEmpty').hidden=tracks.length>0}
+
+$('go').onclick=async()=>{
+  if(run){run.abort();return}
+  run=new AbortController();const sig=run.signal;
+  tracks=[];cur=null;$('tlBody').replaceChildren();say('');$('go').textContent=t('track.stop');
+  try{
+    const {tracks:raws}=await post('/api/parse',{text:$('text').value},sig);
+    tracks=raws.map(raw=>({raw,uid:uid++,waiting:true,manual:[]}));
+    tracks.forEach(draw);status();
+    const th=+$('th').value,fresh=$('fresh').checked;
+    for(const x of tracks){if(sig.aborted)break;
+      try{Object.assign(x,await post('/api/resolve',{raw:x.raw,threshold:th,fresh},sig))}
+      catch(e){if(sig.aborted)break;x.err=errText(e)}
+      x.waiting=false;draw(x);status()}
+  }catch(e){if(!sig.aborted)say(errText(e))}
+  finally{run=null;$('go').textContent=t('track.find');
+    tracks.filter(x=>x.waiting).forEach(x=>{x.waiting=false;draw(x)});status()}};
+
+function draw(x){
+  let tr=$('r'+x.uid);
+  if(!tr){tr=el('tr',null,{id:'r'+x.uid});
+    const nx=tracks[tracks.indexOf(x)+1],nxe=nx&&$('r'+nx.uid);nxe?$('tlBody').insertBefore(tr,nxe):$('tlBody').append(tr)}
+  const c=cls(x);
+  tr.className='r'+(c==='wait'?' wait':'')+(x===cur&&mode==='track'?' playing':'');
+  tr.ondblclick=e=>{if(!e.target.closest('a,button,input'))play(x)};
+  tr.onclick=e=>{if(!e.target.closest('a,button,input'))selectRow(tr)};
+  const name=td(null);name.append(el('span',null,{className:'dot '+c}),(x.similar?'≈ ':'')+x.raw);name.title=x.raw;
+  const where=td(null);
+  if(x.waiting)where.textContent=t('track.searching');
+  else if(x.hit&&x.hit.url){where.append(el('span',x.hit.source+'  ',{className:'hint'}),link(x.hit.title||x.hit.url,x.hit.url));where.title=x.hit.title||''}
+  else where.textContent=x.err?t('track.error',{e:x.err}):t('track.notFound');
+  const m=td(x.hit&&x.hit.url&&!x.waiting?meter((x.hit.score||0)/1.2,!x.hit.ok):null);
+  if(x.hit&&x.hit.url)m.title=t('track.score',{s:x.hit.score});
+  const act=td(null,'act');
+  act.append(btn('▶',t('act.play'),()=>play(x)),btn('↻',t('act.retry'),()=>retry(x)),btn('✎',t('act.link'),()=>overridePanel(x)),
+    btn('≈',t('act.similar'),()=>similarPanel(x)),
+    btn('D',t('act.discogs'),()=>discogsPanel(tr,{raw:x.raw,rid:x.hit&&x.hit.discogs_release_id,onRel:id=>{if(x.hit)x.hit.discogs_release_id=id}})),
+    btn('S',t('act.slsk'),()=>slskFor(x.raw,x.raw)),btn('+',t('act.addPl'),e=>plMenu(e.currentTarget,[{raw:x.raw,hit:x.hit&&x.hit.url?x.hit:null}])),
+    btn('…',t('act.manual'),()=>manualPanel(tr,x)));
+  tr.replaceChildren(td(String(tracks.indexOf(x)+1),'num'),name,where,m,act)}
+
+function selectRow(tr){tr.parentElement.querySelectorAll('tr.sel').forEach(r=>r!==tr&&r.classList.remove('sel'));tr.classList.toggle('sel')}
+function renumber(){tracks.forEach((x,i)=>{const tr=$('r'+x.uid);if(tr)tr.firstChild.textContent=i+1})}
+
+async function retry(x){x.waiting=true;x.err=null;draw(x);
+  try{Object.assign(x,await post('/api/resolve',{raw:x.raw,threshold:+$('th').value,fresh:true}))}catch(e){x.err=errText(e)}
+  x.waiting=false;draw(x);status()}
+
+function manualPanel(tr,x){const p=panel(tr,'man');if(!p)return;const line=el('div',null,{className:'line'});
+  line.append(t('track.manual'),' ');for(const [k,u] of x.manual||[])line.append(link(k,u),' ');p.append(line)}
+
+function overridePanel(x){const p=panel($('r'+x.uid),'url');if(!p)return;
+  const inp=el('input',null,{className:'inset',placeholder:t('track.urlPh')});const line=el('div',null,{className:'line'});
+  line.append(inp,el('button',t('act.save'),{className:'btn',onclick:async()=>{if(!inp.value.trim())return;
+    try{Object.assign(x,await post('/api/resolve',{raw:x.raw,url:inp.value.trim(),threshold:+$('th').value}));x.err=null;p.parentElement.remove();draw(x);status()}
+    catch(e){line.append(el('span',' '+errText(e),{className:'err'}))}}}));
+  p.append(line);inp.focus()}
+
+// ---- Discogs panel, shared by the tracklist and the library (ctx.libId) ----
+async function discogsPanel(tr,ctx){const p=panel(tr,'dg');if(!p)return;p.append(el('div',t('dg.searching'),{className:'hint'}));
+  try{showRelease(p,ctx,await post('/api/discogs/release',{raw:ctx.raw,release_id:ctx.rid||0}))}
+  catch(e){p.replaceChildren(el('div','Discogs: '+errText(e),{className:'err'}))}}
+function showRelease(p,ctx,rel){
+  if(!rel.id){p.replaceChildren(el('div',t('dg.notFound')),releaseInput(p,ctx));return}
+  ctx.onRel&&ctx.onRel(rel.id);
+  const msg=el('span',null,{className:'hint'}),line=el('div',null,{className:'line'});
+  line.append(link(`${rel.title}${rel.year?' ('+rel.year+')':''}`,rel.url),el('span',rel.labels||'',{className:'hint'}));
+  const b=el('div',null,{className:'line'});
+  b.append(el('button',t('dg.want'),{className:'btn',onclick:()=>addTo(rel.id,'want',msg,ctx)}),
+    el('button',t('dg.coll'),{className:'btn',onclick:()=>addTo(rel.id,'collection',msg,ctx)}),
+    el('button',t('dg.wrong'),{className:'btn',onclick:()=>p.append(releaseInput(p,ctx))}),msg);
+  p.replaceChildren(line,b)}
+function releaseInput(p,ctx){const box=el('div',null,{className:'line'}),inp=el('input',null,{className:'inset',placeholder:t('dg.linkPh')});
+  box.append(inp,el('button',t('act.show'),{className:'btn',onclick:async()=>{
+    try{showRelease(p,ctx,await post('/api/discogs/release',{raw:ctx.raw,release:inp.value}))}catch(e){box.append(el('span',' '+errText(e),{className:'err'}))}}}));
+  return box}
+async function addTo(id,where,msg,ctx){msg.textContent='…';
+  try{const r=await post('/api/discogs/add',{release_id:id,where,library_id:ctx.libId||0});msg.textContent=t('msg.'+r.code,r.args);libDirty=true;if(ctx.libId)loadLib()}
+  catch(e){msg.textContent=errText(e)}}
+
+async function similarPanel(x){const p=panel($('r'+x.uid),'sim');if(!p)return;p.append(el('div',t('sim.searching'),{className:'hint'}));loadSimilar(x,p,true)}
+// the same panel under any row that holds a track (Dig, playlists, library): x = {raw, hit}
+function simFor(tr,x){const p=panel(tr,'sim');if(!p)return;p.append(el('div',t('sim.searching'),{className:'hint'}));loadSimilar(x,p,false)}
+// when cosine.club does not know the track by name, it can analyse the link it plays from
+function simAllowance(a){return a?' '+t('sim.allowance',{n:a.remaining,limit:a.limit}):''}
+async function loadSimilar(x,p,inTracklist){
+  try{const url=x.hit&&x.hit.url||'';const r=await post('/api/similar',{raw:x.raw,cosine_id:x.hit&&x.hit.cosine_id,url});
+    if(!p.isConnected)return;
+    if(!r.items.length){const lk=r.link||{};
+      if(lk.status==='pending'){p.replaceChildren(el('div',t('sim.pending'),{className:'hint'}));setTimeout(()=>{if(p.isConnected)loadSimilar(x,p,inTracklist)},30000);return}
+      if(r.submittable){const line=el('div',null,{className:'line'});
+        line.append(el('span',t('sim.unknown'),{className:'hint'}),el('button',t('sim.analyse'),{className:'btn go',onclick:async()=>{
+          try{const s=await post('/api/cosine/submit',{url});p.replaceChildren(el('div',t('sim.pending')+simAllowance(s.allowance),{className:'hint'}));
+            setTimeout(()=>{if(p.isConnected)loadSimilar(x,p,inTracklist)},30000)}catch(e){line.append(el('span',' '+errText(e),{className:'err'}))}}}),
+          el('span',simAllowance(r.allowance),{className:'hint'}));
+        p.replaceChildren(line);return}
+      if(lk.status==='failed'||lk.status==='refused'||lk.status==='invalid'){p.replaceChildren(el('div',t('sim.failed',{r:lk.reason||lk.status}),{className:'hint'}));return}
+      p.replaceChildren(el('div',t('sim.none'),{className:'hint'}));return}
+    p.replaceChildren(...r.items.map(s=>{const line=el('div',null,{className:'line'});
+      line.append(el('span',s.score!=null?s.score.toFixed(2):'–',{className:'hint',style:'width:32px'}),el('span',s.name));
+      if(s.id)line.append(btn('▶',t('act.play'),()=>{mode='single';playMedia({source:'cosine',id:s.id,url:s.url},'≈ '+s.name,'cosine.club')}));
+      if(inTracklist)line.append(btn('↳',t('act.addAfter'),e=>{addAfter(x,s);e.target.disabled=true}));
+      line.append(btn('S',t('act.slsk'),()=>slskFor(s.name,s.name)),
+        btn('+',t('act.addPl'),e=>plMenu(e.currentTarget,[{raw:s.name,hit:s.id?{source:'cosine',id:s.id,url:s.url,title:s.name,score:1,ok:true}:null}])));
+      return line}))}
+  catch(e){p.replaceChildren(el('div','cosine: '+errText(e),{className:'err'}))}}
+function addAfter(parent,s){parent._added=(parent._added||0)+1;
+  const nt={uid:uid++,raw:s.name,manual:s.manual,similar:true,
+    hit:{source:s.id?'cosine':'meta',id:s.id||'',url:s.id?s.url:'',title:s.name,score:s.score,ok:!!s.id,cosine_id:s.cosine_id}};
+  tracks.splice(tracks.indexOf(parent)+parent._added,0,nt);draw(nt);renumber();status()}
+
+$('m3u').onclick=async()=>{const items=tracks.filter(x=>x.hit&&x.hit.url&&x.hit.ok).map(x=>({raw:x.raw,url:x.hit.url}));
+  if(!items.length)return say(t('track.nothingSaved'));
+  try{say(t('track.saved',{path:(await post('/api/export',{items})).path}))}catch(e){say(errText(e))}};
+$('ytpl').onclick=()=>{const ids=tracks.filter(x=>x.hit&&x.hit.ok&&isYT(x.hit)).map(x=>x.hit.id);
+  if(!ids.length)return say(t('track.noYt'));
+  for(let k=0;k<ids.length;k+=50)openExt('https://www.youtube.com/watch_videos?video_ids='+ids.slice(k,k+50).join(','))};
+
+// ================= LIBRARY =================
+let lib=[],libDirty=true,curRel=null,relQueue=[],relQi=-1,libShown=400,libSort=ls.get('lib.sort','added'),libAsc=ls.get('lib.asc','0')==='1';
+for(const f of ['q','fList','fGenre','fDg','fBc','fHidden']){const e=$(f),v=ls.get('lib.'+f,null);
+  if(v!=null){if(e.type==='checkbox')e.checked=v==='1';else e.value=v}
+  e.oninput=e.onchange=()=>{ls.set('lib.'+f,e.type==='checkbox'?(e.checked?'1':'0'):e.value);libShown=400;renderLib()}}
+document.querySelectorAll('#libHead th.sort').forEach(th=>th.onclick=()=>{
+  if(libSort===th.dataset.k)libAsc=!libAsc;else{libSort=th.dataset.k;libAsc=['artist','title','label'].includes(th.dataset.k)}
+  ls.set('lib.sort',libSort);ls.set('lib.asc',libAsc?'1':'0');renderLib()});
+
+async function loadLib(){try{lib=(await get('/api/library')).items;libDirty=false;renderLib()}catch(e){say(errText(e))}}
+
+function visibleLib(){
+  const src={discogs:$('fDg').checked,bandcamp:$('fBc').checked},hid=$('fHidden').checked;
+  const q=$('q').value.trim().toLowerCase(),f=$('fList').value,fg=$('fGenre').value;
+  const out=lib.filter(r=>{
+    if(fg&&!(r.genres||[]).includes(fg))return false;
+    const es=r.entries.filter(e=>src[e.source]&&(hid||!e.hidden));
+    if(!es.length)return false;
+    const want=es.some(e=>e.list==='want'),haveAny=r.entries.some(e=>e.list==='collection');
+    if(f==='want'&&!want||f==='have'&&!es.some(e=>e.list==='collection')||f==='hunt'&&(!want||haveAny))return false;
+    return !q||`${r.artist} ${r.title} ${r.label||''}`.toLowerCase().includes(q)});
+  const k=libSort,dir=libAsc?1:-1;
+  const gv=r=>k==='genre'?((r.genres||[])[0]||'')+' '+((r.styles||[])[0]||''):r[k];
+  out.sort((a,b)=>{const x=k==='added'?(a.added_at||0)-(b.added_at||0):k==='year'?(a.year||0)-(b.year||0):String(gv(a)||'').localeCompare(String(gv(b)||''));
+    return dir*x||a.artist.localeCompare(b.artist)});
+  return out}
+
+function libRow(r){
+  const tr=el('tr',null,{id:'L'+r.id,className:'r'+(r===curRel&&mode==='lib'?' playing':'')});
+  tr.ondblclick=e=>{if(!e.target.closest('a,button,input'))playRelease(r)};
+  tr.onclick=e=>{if(!e.target.closest('a,button,input'))selectRow(tr)};
+  const img=el('img',null,{className:'thumb',loading:'lazy',alt:'',onerror:()=>{img.style.visibility='hidden'}});if(r.art_url)img.src=r.art_url;else img.style.visibility='hidden';
+  const where=td(null);
+  for(const e of r.entries)where.append(el('span',`${e.source==='discogs'?'Discogs':'Bandcamp'} ${e.hidden?t('lib.hiddenChip'):e.list==='want'?t('lib.want'):t('lib.have')}`,{className:`chip ${e.source} ${e.list}`}));
+  const added=r.added_at?new Date(r.added_at*1000).toLocaleDateString(lang==='ru'?'ru-RU':'en-GB',{day:'2-digit',month:'2-digit',year:'2-digit'}):'';
+  const act=td(null,'act');
+  act.append(btn('▶',t('act.play'),()=>playRelease(r)));
+  if(r.discogs_id)act.append(btn('↗D',t('act.openDg'),()=>openExt('https://www.discogs.com/release/'+r.discogs_id)));
+  if(r.bandcamp_url)act.append(btn('↗B',t('act.openBc'),()=>openExt(r.bandcamp_url)));
+  act.append(btn('D',r.discogs_id?t('act.discogs'):t('act.findDg'),()=>discogsPanel(tr,{raw:`${r.artist} — ${r.title}`,rid:r.discogs_id,libId:r.id})),
+    btn('≈',t('act.similar'),()=>{if(r.discogs_id){const p=panel(tr,'sim');if(!p)return;p.append(el('div',t('sim.searching'),{className:'hint'}));
+      srLoadSimilar({id:r.discogs_id,artist:r.artist,title:r.title},p)}else simFor(tr,{raw:`${r.artist} — ${r.title}`,hit:r.bandcamp_url?{url:r.bandcamp_url}:null})}),
+    btn('S',t('act.slsk'),()=>slskFor(`${r.artist} ${r.title}`,`${r.artist} — ${r.title}`)),
+    btn('+',t('act.addPl'),e=>plMenu(e.currentTarget,[{raw:`${r.artist} — ${r.title}`}])));
+  const g=td([(r.genres||[])[0]?genreName(r.genres[0]):'',(r.styles||[])[0]||''].filter(Boolean).join(' · '));g.title=[...(r.genres||[]).map(genreName),...(r.styles||[])].join(', ');
+  tr.append(td(img),td(r.artist),td(r.title),td(r.year||'','num'),td(r.label||''),g,where,td(added,'num'),act);
+  tr.children[1].title=r.artist;tr.children[2].title=r.title;return tr}
+
+function renderLib(){
+  document.querySelectorAll('#libHead th.sort').forEach(th=>{th.classList.toggle('on',th.dataset.k===libSort);th.classList.toggle('asc',th.dataset.k===libSort&&libAsc)});
+  fillGenreSelect();
+  const vis=visibleLib(),fr=document.createDocumentFragment();
+  for(const r of vis.slice(0,libShown))fr.append(libRow(r));
+  $('libBody').replaceChildren(fr);
+  const e=$('libEmpty');e.replaceChildren();
+  if(!lib.length){e.hidden=false;e.append(el('b',t('lib.emptyT')),t('lib.emptyB'))}
+  else if(!vis.length){e.hidden=false;e.append(el('b',t('lib.noneT')),t('lib.noneB'))}
+  else if(vis.length>libShown){e.hidden=false;e.append(el('button',t('lib.more',{n:vis.length-libShown}),{className:'btn',onclick:()=>{libShown+=400;renderLib()}}))}
+  else e.hidden=true;
+  $('libCount').textContent=t('lib.count',{n:vis.length,total:lib.length});$('nLib').textContent=lib.length||''}
+
+function fillGenreSelect(){const sel=$('fGenre'),cur=sel.value||ls.get('lib.fGenre','');const n={};
+  lib.forEach(r=>(r.genres||[]).forEach(g=>n[g]=(n[g]||0)+1));
+  const gs=Object.keys(n).sort((a,b)=>n[b]-n[a]);
+  sel.replaceChildren(el('option',t('dig.allGenres'),{value:''}),...gs.map(g=>el('option',`${genreName(g)} (${n[g]})`,{value:g})));
+  sel.value=gs.includes(cur)?cur:''}
+
+// ---- sync ----
+function ago(sec){if(!sec)return t('sync.never');const d=Date.now()/1000-sec;
+  return d<90?t('sync.justNow'):d<5400?t('sync.min',{n:Math.round(d/60)}):d<172800?t('sync.h',{n:Math.round(d/3600)}):t('sync.d',{n:Math.round(d/86400)})}
+let syncTimer=null,wasRunning=false,wasRecRunning=false,lastSync=null;
+function syncLine(x){
+  if(x.state==='running'){if(!x.code)return t('sync.running');const a={...(x.args||{})};if(a.list)a.list=t('list.'+a.list);return t('sync.'+x.code,a)}
+  if(x.state==='error')return t('sync.error',{e:x.code?errText({code:x.code,args:x.args,detail:x.message,message:x.message}):x.message});
+  if(!x.info)return '';
+  return t('sync.line',{n:x.info.count,ago:ago(x.info.synced_at)})}
+function showSync(s){lastSync=s;
+  const lampOf=x=>x.state==='running'?'busy':x.state==='error'?'bad':x.info.synced_at?'ok':'';
+  $('sDg').textContent=$('sDg').title=syncLine(s.discogs);$('sBc').textContent=$('sBc').title=syncLine(s.bandcamp);
+  lamp('lDg',lampOf(s.discogs));lamp('lBc',lampOf(s.bandcamp));lamp('lBc2',lampOf(s.bandcamp));
+  $('syncDg').disabled=s.discogs.state==='running';
+  $('syncBc').textContent=s.bandcamp.state==='running'?t('lib.bcShow'):t('lib.bcSync');
+  if(s.recs){lamp('lRec',lampOf(s.recs).replace(/^ok$/,digRecs.length?'ok':''));
+    $('recStatus').textContent=$('recStatus').title=s.recs.state==='idle'||!s.recs.state?(digRecs.length?t('dig.idle',{n:digRecs.length}):t('dig.never')):syncLine(s.recs);
+    $('recRefresh').disabled=s.recs.state==='running';
+    // while the engine runs, results arrive in batches: refresh the feed now and then
+    if(wasRecRunning&&s.recs.state!=='running'||s.recs.state==='running'&&tabNow==='dig'&&Date.now()-digLoadedAt>8000)loadDig();
+    wasRecRunning=s.recs.state==='running'}
+  const running=s.discogs.state==='running'||s.bandcamp.state==='running'||(s.recs&&s.recs.state==='running');
+  if(wasRunning&&!running||running&&libDirty)loadLib();wasRunning=running;return running}
+async function pollSync(){clearTimeout(syncTimer);let running=false;
+  try{running=showSync(await get('/api/sync'))}catch{}
+  if(running||tabNow==='lib'||tabNow==='dig')syncTimer=setTimeout(pollSync,running?1000:10000)}
+$('syncDg').onclick=async()=>{try{showSync(await post('/api/sync/discogs'));pollSync()}catch(e){say(errText(e))}};
+$('syncBc').onclick=async()=>{try{showSync(await post('/api/sync/bandcamp'));pollSync()}catch(e){say(errText(e))}};
+
+// ================= SOULSEEK =================
+let sId=null,sFor='',sRes=[],sTimer=null,sSort=['quality',false],sSel=new Set(),sAnchor=null,sView=[],sState=null;
+const sKey=x=>x.username+'\u0000'+x.filename;
+// buttons that search for a track send a cleaned query: Soulseek wants every word to match
+async function slskFor(q,track){tab('slsk');sFor=track||'';
+  if(track){try{q=(await get('/api/slsk/query?track='+encodeURIComponent(track))).q||q}catch{}}
+  $('sq').value=q;startSlsk()}
+$('sGo').onclick=()=>{sFor='';startSlsk()};
+$('sq').onkeydown=e=>{if(e.key==='Enter'){sFor='';startSlsk()}};
+function showSlskStatus(){const st=$('sStatus');
+  if(!sState){st.textContent='';return}
+  if(sState.err){st.className='err';st.textContent=sState.err;return}
+  st.className='hint';st.textContent=sState.sending?t('slsk.sending'):t(sState.done?'slsk.done':'slsk.progress',{r:sState.responses,f:sRes.length})}
+async function startSlsk(){const q=$('sq').value.trim();if(!q)return;
+  clearTimeout(sTimer);if(sId)post('/api/slsk/stop',{id:sId}).catch(()=>{});
+  sRes=[];sSel.clear();renderSlsk();sState={sending:true};showSlskStatus();
+  $('sFor').textContent=sFor?t('slsk.for',{t:sFor}):'';
+  try{sId=(await post('/api/slsk/search',{q})).id;$('sStop').disabled=false;pollSlsk()}
+  catch(e){sState={err:errText(e)};showSlskStatus()}}
+$('sStop').onclick=()=>{if(sId)post('/api/slsk/stop',{id:sId}).catch(()=>{})};
+async function pollSlsk(){const id=sId;
+  try{const s=await get('/api/slsk/search?id='+encodeURIComponent(id)+(sFor?'&track='+encodeURIComponent(sFor):''));
+    if(id!==sId)return;sRes=s.results;sState={done:s.done,responses:s.responses};renderSlsk();showSlskStatus();
+    if(!s.done)sTimer=setTimeout(pollSlsk,1500);else $('sStop').disabled=true}
+  catch(e){sState={err:errText(e)};showSlskStatus();$('sStop').disabled=true}}
+for(const id of ['sFmt','sFree','sFilter'])$(id).oninput=$(id).onchange=()=>{ls.set('s.'+id,$(id).type==='checkbox'?($(id).checked?'1':'0'):$(id).value);renderSlsk()};
+for(const id of ['sFmt','sFree']){const v=ls.get('s.'+id,null);if(v!=null){if($(id).type==='checkbox')$(id).checked=v==='1';else $(id).value=v}}
+document.querySelectorAll('#slskHead th.sort').forEach(th=>th.onclick=()=>{
+  const k=th.dataset.k;sSort=sSort[0]===k?[k,!sSort[1]]:[k,['name','folder','username','ext','slot'].includes(k)];renderSlsk()});
+
+const LOSSLESS=new Set(['flac','wav','aif','aiff','alac','ape','wv']);
+function renderSlsk(){
+  const f=$('sFmt').value,free=$('sFree').checked,q=$('sFilter').value.trim().toLowerCase();
+  let v=sRes.filter(x=>(f==='all'||LOSSLESS.has(x.ext)||f==='hq'&&x.bitrate>=320)&&(!free||x.free_slot)&&(!q||(x.folder+' '+x.name).toLowerCase().includes(q)));
+  const [k,asc]=sSort,dir=asc?1:-1;
+  const val=x=>k==='slot'?(x.free_slot?0:1+x.queue):k==='quality'?x.quality*10+(x.match||0)+(x.free_slot?.5:0):x[k];
+  if(!(k==='quality'&&!asc&&sFor))v.sort((a,b)=>{const A=val(a),B=val(b);return dir*(typeof A==='string'?A.localeCompare(B):(A||0)-(B||0))});
+  document.querySelectorAll('#slskHead th.sort').forEach(th=>{th.classList.toggle('on',th.dataset.k===k);th.classList.toggle('asc',th.dataset.k===k&&asc)});
+  sView=v.slice(0,800);
+  const fr=document.createDocumentFragment();
+  sView.forEach((x,i)=>{const tr=el('tr',null,{className:'r'+(sSel.has(sKey(x))?' sel':'')});
+    tr.onclick=e=>slskClick(e,i);tr.ondblclick=()=>slskDownload([x]);
+    const name=td(x.name);name.title=x.filename;
+    if(sFor&&x.match)name.prepend(el('span',null,{className:'dot '+(x.match>=0.8?'ok':x.match>=0.5?'weak':'miss'),title:t('slsk.matchDot',{m:x.match})}));
+    const br=x.bitrate?String(x.bitrate):x.bitdepth?t('slsk.bits',{n:x.bitdepth}):'';
+    tr.append(name,td(x.folder),td(x.username),td(x.ext.toUpperCase()),td(br,'num'),td(x.length?fmtTime(x.length):'','num'),td(fmtSize(x.size),'num'),
+      td(x.free_slot?t('slsk.free'):String(x.queue),'num'),td(stars(x.quality)));
+    tr.children[1].title=x.folder;fr.append(tr)});
+  $('slskBody').replaceChildren(fr);
+  const em=$('slskEmpty');em.hidden=sView.length>0;
+  em.replaceChildren(...(sRes.length?[el('b',t('slsk.filteredT')),t('slsk.filteredB')]:[el('b',t('slsk.emptyT')),t('slsk.emptyB')]));
+  $('sDl').disabled=$('sAddPl').disabled=!sSel.size;$('sDl').textContent=sSel.size?t('slsk.downloadN',{n:sSel.size}):t('slsk.download')}
+function slskClick(e,i){const k=sKey(sView[i]);
+  if(e.shiftKey&&sAnchor!=null){const [a,b]=[Math.min(sAnchor,i),Math.max(sAnchor,i)];if(!e.ctrlKey)sSel.clear();for(let j=a;j<=b;j++)sSel.add(sKey(sView[j]))}
+  else if(e.ctrlKey||e.metaKey){sSel.has(k)?sSel.delete(k):sSel.add(k);sAnchor=i}
+  else{sSel.clear();sSel.add(k);sAnchor=i}
+  renderSlsk()}
+$('sDl').onclick=()=>slskDownload(sRes.filter(x=>sSel.has(sKey(x))));
+$('sAddPl').onclick=e=>{const files=sRes.filter(x=>sSel.has(sKey(x)));if(!files.length)return;
+  plMenu(e.currentTarget,files.map(x=>({raw:files.length===1&&sFor?sFor:x.name.replace(/\.[^.]+$/,'').replace(/^\d+[\s._-]+/,''),slsk:{username:x.username,filename:x.filename,size:x.size}})))};
+async function slskDownload(files){if(!files.length)return;
+  try{const r=await post('/api/slsk/download',{files:files.map(x=>({username:x.username,filename:x.filename,size:x.size}))});
+    say(t('slsk.queued',{n:r.queued}));sSel.clear();renderSlsk();pollDl()}catch(e){say('slskd: '+errText(e))}}
+
+// ---- downloads ----
+let dlTimer=null,dlItems=[];
+async function pollDl(){clearTimeout(dlTimer);
+  if(!settings.slsk_ready){renderDl();return}
+  try{dlItems=(await get('/api/slsk/downloads')).items;renderDl()}
+  catch(e){}
+  const active=dlItems.some(x=>['active','queued','fetching'].includes(x.phase));
+  if(tabNow==='slsk'||active)dlTimer=setTimeout(pollDl,active?1500:6000)}
+function renderDl(){const fr=document.createDocumentFragment();
+  for(const x of dlItems){const tr=el('tr',null,{className:'r'});
+    const doneHere=x.phase==='done';
+    const pct=x.phase==='fetching'?(x.size?x.copied/x.size*100:0):doneHere?100:(x.percent||0);
+    const pr=el('div',null,{className:'prog '+(x.phase==='active'||x.phase==='fetching'?'active':x.phase==='failed'||x.phase==='deliver_failed'?'failed':'')});
+    const bar=el('i');bar.style.width=pct+'%';
+    pr.append(bar,el('span',x.phase==='queued'&&x.place!=null?t('dl.inQueue',{n:x.place}):Math.round(pct)+'%'));
+    const label=doneHere&&!x.local&&settings.xfer_mode?t('dl.done'):doneHere&&!x.local?t('dl.doneServer'):t('dl.'+x.phase);
+    const st=td(label);st.title=x.phase==='deliver_failed'?codeText(x.error):(x.error||x.state);
+    const act=td(null,'act');
+    if(x.local){act.append(btn('▶',t('act.play'),()=>{mode='single';artURL='';playMedia({stream:'/api/slsk/file?path='+encodeURIComponent(x.local),url:'',source:'soulseek'},x.name,'Soulseek · '+x.username)}),
+      btn(t('act.folder'),t('act.reveal'),()=>post('/api/slsk/reveal',{path:x.local}).catch(e=>say(errText(e)))))}
+    if(x.phase==='deliver_failed')act.append(btn('↻',t('act.retryCopy'),()=>post('/api/slsk/retry',{username:x.username,filename:x.filename}).then(pollDl).catch(e=>say(errText(e)))));
+    if(x.phase==='active'||x.phase==='queued')act.append(btn('✕',t('act.cancel'),()=>post('/api/slsk/cancel',{username:x.username,id:x.id}).then(pollDl).catch(e=>say(errText(e)))));
+    else if(x.phase!=='fetching')act.append(btn(t('act.removeBtn'),t('act.remove'),()=>post('/api/slsk/cancel',{username:x.username,id:x.id,remove:true}).then(pollDl).catch(e=>say(errText(e)))));
+    const name=td(x.name);name.title=x.local||x.filename;
+    tr.append(name,td(x.username),td(pr),td(x.phase==='active'?fmtSpeed(x.speed):'','num'),st,act);fr.append(tr)}
+  $('dlBody').replaceChildren(fr);$('dlEmpty').hidden=dlItems.length>0;
+  const a=dlItems.filter(x=>['active','queued','fetching'].includes(x.phase)).length,d=dlItems.filter(x=>x.phase==='done').length;
+  $('dlSum').textContent=dlItems.length?t('dl.sum',{a,d}):'';
+  $('nSlsk').textContent=a||'';$('nSlsk').classList.toggle('hot',a>0)}
+$('dlClear').onclick=()=>post('/api/slsk/clear').then(pollDl).catch(e=>say(errText(e)));
+
+// ================= PLAYER =================
+// mode: 'track' follows the tracklist, 'lib' goes release by release, 'single' plays one item
+const discEl=$('disc');
+let mode='track',yt=null,ytReady=false,pending=null,engine=null,artURL='',lcdKey=null;
+const au=$('au');
+au.onended=()=>next();
+au.onerror=()=>{if(!au.getAttribute('src'))return;lcdT(null,'lcd.noStream');setTimeout(next,1500)};
+au.onplay=au.onpause=au.onemptied=()=>syncIcon();
+
+function lcd(title,sub){if(title!=null){const box=$('lcdTitle'),s=box.firstChild;s.textContent=title;box.classList.remove('scroll');
+    requestAnimationFrame(()=>{if(s.scrollWidth>box.clientWidth)box.classList.add('scroll')})}
+  if(sub!=null){$('lcdSub').textContent=sub;lcdKey=null}}
+function lcdT(title,key){lcd(title,t(key));lcdKey=key}
+// The icon follows whichever engine is current. Events from the engine being switched off
+// (a late "pause" from the audio element when a YouTube video takes over) are ignored.
+let iconPlaying=null;
+function syncIcon(){let playing=false;
+  if(engine==='au')playing=!!au.getAttribute('src')&&!au.paused;
+  else if(engine==='yt')playing=!!(yt&&yt.getPlayerState)&&(yt.getPlayerState()===1||yt.getPlayerState()===3);
+  else if(engine==='sc')playing=true;
+  if(playing!==iconPlaying)playIcon(playing)}
+function playIcon(playing){iconPlaying=playing;$('playIcon').innerHTML=playing?'<path d="M4 3h3v10H4zM9 3h3v10H9z"/>':'<path d="M4 2.5v11L13.5 8z"/>';
+  discEl.classList.toggle('spin',playing&&engine==='au'&&!artURL)}
+function well(kind){$('ytwrap').hidden=kind!=='yt';$('scwrap').hidden=kind!=='sc';$('artwrap').hidden=kind==='yt'||kind==='sc';
+  $('artwrap').replaceChildren(artURL&&kind==='au'?el('img',null,{src:artURL,alt:''}):discEl)}
+
+function stopAll(keep){
+  if(keep!=='yt'&&yt&&yt.stopVideo)yt.stopVideo();
+  if(keep!=='sc')$('scwrap').replaceChildren();
+  if(keep!=='au'){au.pause();au.removeAttribute('src');au.load()}}
+
+function play(x){mode='track';const prev=cur;cur=x;if(prev&&prev!==x)draw(prev);draw(x);
+  $('r'+x.uid).scrollIntoView({block:'nearest'});artURL='';
+  if(!x.hit||!x.hit.url){lcdT(x.raw,'lcd.notFound');return}
+  playMedia(x.hit,x.raw,`${t('lcd.ofTracks',{i:tracks.indexOf(x)+1,n:tracks.length})} · ${x.hit.source}`)}
+
+function playMedia(h,title,sub){lcd(title,sub||h.source||'');
+  if(h.stream){engine='au';stopAll('au');well('au');au.src=h.stream;au.volume=$('vol').value/100;au.play().catch(()=>{})}
+  else if(isYT(h)){engine='yt';stopAll('yt');well('yt');
+    if(!ytReady){pending=[h,title,sub];return}
+    if(!yt)yt=new YT.Player('yt',{videoId:h.id,width:'100%',height:'100%',playerVars:{autoplay:1},events:{
+      onReady:e=>e.target.setVolume(+$('vol').value),
+      onStateChange:e=>{syncIcon();if(e.data===YT.PlayerState.ENDED)next()},
+      onError:()=>{lcdT(null,'lcd.noEmbed');setTimeout(next,1500)}}});
+    else yt.loadVideoById(h.id);
+  }else if(h.source==='soundcloud'){engine='sc';stopAll('sc');well('sc');
+    const f=el('iframe',null,{allow:'autoplay',src:'https://w.soundcloud.com/player/?auto_play=true&url='+encodeURIComponent(h.url)});
+    $('scwrap').replaceChildren(f);
+    if(window.SC){const w=SC.Widget(f);w.bind(SC.Widget.Events.READY,()=>{w.bind(SC.Widget.Events.FINISH,next);w.setVolume(+$('vol').value);w.play()})}
+  }else{openExt(h.url);lcdT(null,'lcd.external')}}
+
+// time and seeking on the LCD
+setInterval(()=>{syncIcon();let c=0,d=0;
+  if(engine==='au'){c=au.currentTime;d=au.duration}
+  else if(engine==='yt'&&yt&&yt.getCurrentTime){c=yt.getCurrentTime();d=yt.getDuration()}
+  d=isFinite(d)?d:0;$('tCur').textContent=fmtTime(c);$('tDur').textContent=fmtTime(d);
+  const p=d?c/d*100:0;$('seekFill').style.width=p+'%';$('seekKnob').style.left=p+'%'},400);
+$('seek').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),f=(e.clientX-r.left)/r.width;
+  if(engine==='au'&&au.duration)au.currentTime=f*au.duration;
+  else if(engine==='yt'&&yt&&yt.getDuration)yt.seekTo(f*yt.getDuration(),true)};
+$('vol').oninput=()=>{const v=+$('vol').value;au.volume=v/100;if(yt&&yt.setVolume)yt.setVolume(v);ls.set('vol',v)};
+$('vol').value=ls.get('vol','85');
+
+// library: a release expands into tracks (Bandcamp stream, Discogs videos or a YouTube search)
+async function playRelease(r){mode='lib';const prev=curRel;curRel=r;markRel(prev);markRel(r);artURL=r.art_url||'';
+  lcdT(`${r.artist} — ${r.title}`,'lcd.loading');
+  try{const {items}=await post('/api/library/play',{id:r.id});
+    if(curRel!==r)return;relQueue=items;relQi=-1;nextInRelease()}
+  catch(e){if(curRel!==r)return;lcd(null,errText(e));relQueue=[];setTimeout(()=>{if(curRel===r)nextRelease()},2500)}}
+function markRel(r){if(!r)return;const tr=$('L'+r.id);if(tr)tr.classList.toggle('playing',r===curRel&&mode==='lib');
+  if(r===curRel&&tr)tr.scrollIntoView({block:'nearest'})}
+function nextInRelease(){if(++relQi<relQueue.length){const it=relQueue[relQi];
+    playMedia(it.hit,it.title,`${curRel.artist} — ${curRel.title} · ${t('lcd.track',{i:relQi+1,n:relQueue.length})} · ${it.hit.source}`)}else nextRelease()}
+function nextRelease(){const vis=visibleLib(),i=vis.indexOf(curRel);if(i>=0&&i+1<vis.length)playRelease(vis[i+1])}
+function prevInLib(){if(relQi>0){relQi-=2;nextInRelease();return}
+  const vis=visibleLib(),i=vis.indexOf(curRel);if(i>0)playRelease(vis[i-1])}
+
+function next(){if(mode==='lib')return nextInRelease();if(mode==='dig')return digNext();if(mode==='pl')return plNext(1);if(mode!=='track')return;
+  const i=tracks.indexOf(cur);for(let j=i+1;j<tracks.length;j++)if(playable(tracks[j]))return play(tracks[j])}
+function prev(){if(mode==='lib')return prevInLib();if(mode==='dig')return digPrev();if(mode==='pl')return plNext(-1);if(mode!=='track')return;
+  const i=tracks.indexOf(cur);for(let j=i-1;j>=0;j--)if(playable(tracks[j]))return play(tracks[j])}
+$('next').onclick=next;$('prev').onclick=prev;
+$('playBtn').onclick=()=>{
+  if(engine==='au'&&au.getAttribute('src')){au.paused?au.play():au.pause();return}
+  if(engine==='yt'&&yt&&yt.getPlayerState){yt.getPlayerState()===1?yt.pauseVideo():yt.playVideo();return}
+  if(tabNow==='lib'){const vis=visibleLib();if(vis.length)playRelease(vis[0]);return}
+  if(tabNow==='dig'){$('radio').click();return}
+  if(tabNow==='pl'){plPlayAll();return}
+  cur?play(cur):(mode='track',next())};
+$('playLib').onclick=()=>{const vis=visibleLib();if(vis.length)playRelease(vis[0])};
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,dialog'))return;
+  if(e.key==='Escape'){closeMenu();return}
+  if(mode==='dig'&&digCur&&!e.ctrlKey&&!e.altKey&&!e.metaKey){const k=e.key.toLowerCase();
+    if(k==='arrowright'||k==='n'){e.preventDefault();digNext();return}
+    if(k==='arrowleft'){e.preventDefault();digPrev();return}
+    if(k==='w'){digWant(digCur);return}
+    if(k==='b'){if(digCur.bandcamp_url)digBcWish(digCur);return}
+    if(k==='p'){digToLastPlaylist(digCur);return}
+    if(k==='s'){slskFor(`${digCur.artist} ${digCur.title}`,`${digCur.artist} — ${digCur.title}`);return}
+    if(k==='x'){digDismiss(digCur,true);return}}
+  if(e.code==='Space'){e.preventDefault();$('playBtn').click()}
+  else if(e.key==='MediaTrackNext')next();else if(e.key==='MediaTrackPrevious')prev()});
+
+window.onYouTubeIframeAPIReady=()=>{ytReady=true;if(pending){const p=pending;pending=null;playMedia(...p)}};
+for(const src of ['https://www.youtube.com/iframe_api','https://w.soundcloud.com/player/api.js'])document.head.append(el('script',null,{src}));
+
+// redraw everything that holds translated text
+function rerenderAll(){applyStatic();status();tracks.forEach(draw);renderLib();renderSlsk();showSlskStatus();renderDl();showYt();renderDig();renderPlList();renderPlItems();renderSearch();
+  if(lastSync)showSync(lastSync);showSlsk();showXferNote();
+  if(lcdKey)$('lcdSub').textContent=t(lcdKey);$('go').textContent=t(run?'track.stop':'track.find');
+  $('sFor').textContent=sFor?t('slsk.for',{t:sFor}):''}
+
+// ================= ADD TO PLAYLIST MENU =================
+let playlists=[],lastPl=+ls.get('pl.last','0')||0;
+function closeMenu(){$('menu').hidden=true;$('menu').replaceChildren()}
+document.addEventListener('mousedown',e=>{if(!$('menu').hidden&&!e.target.closest('#menu'))closeMenu()});
+async function addToPlaylist(id,items){
+  try{const r=await post('/api/playlists/add',{playlist_id:id,items});lastPl=id;ls.set('pl.last',id);
+    const pl=playlists.find(p=>p.id===id);const name=pl?pl.name:'';
+    say(r.added?t('msg.addedPl',{name,n:r.added}):t('msg.dupPl',{name}));
+    for(const it of items)if(it.rec_key){const rc=digRecs.find(x=>x.key===it.rec_key);if(rc)rc.state='saved'}
+    await loadPlaylists(true);if(tabNow==='pl'&&plCur===id)loadPlItems();renderDig()}
+  catch(e){say(errText(e))}}
+// plMenu shows the playlists next to the clicked button
+function plMenu(anchor,items){const m=$('menu');m.replaceChildren();
+  const r=anchor.getBoundingClientRect();
+  m.style.left=Math.min(r.left,innerWidth-260)+'px';m.style.top=Math.min(r.bottom+2,innerHeight-320)+'px';
+  if(!playlists.length)m.append(el('div',t('menu.noPl'),{className:'hint mi-h'}));
+  let grp=null;
+  for(const p of playlists){if((p.group||'')!==grp){grp=p.group||'';if(grp)m.append(el('div',grp,{className:'mi-h'}))}
+    const it=el('button',null,{className:'mi'+(p.id===lastPl?' last':'')});
+    it.append(el('span',null,{className:'cdot',style:'background:'+(p.color||'#8a9482')}),p.name,el('span',' '+p.count,{className:'hint'}));
+    it.onclick=()=>{closeMenu();addToPlaylist(p.id,items)};m.append(it)}
+  const box=el('div',null,{className:'mi-new'}),inp=el('input',null,{className:'inset',placeholder:t('menu.namePh')});
+  const make=async()=>{const name=inp.value.trim();if(!name)return;
+    try{const {id}=await post('/api/playlists/save',{name});await loadPlaylists(true);closeMenu();addToPlaylist(id,items)}catch(e){say(errText(e))}};
+  inp.onkeydown=e=>{if(e.key==='Enter')make()};
+  box.append(inp,el('button','+',{className:'btn sm',title:t('menu.newPl'),onclick:make}));m.append(box);
+  m.hidden=false;setTimeout(()=>inp.focus(),0)}
+
+// ================= DIG =================
+let digRecs=[],digSel=new Set(JSON.parse(ls.get('dig.genres','[]'))),digStyle=ls.get('dig.style',''),digSort=['score',false];
+let digCur=null,digView=[];
+for(const id of ['dCos','dBc','dSeen','dq']){const e=$(id),v=ls.get('dig.'+id,null);
+  if(v!=null){if(e.type==='checkbox')e.checked=v==='1';else e.value=v}
+  e.oninput=e.onchange=()=>{ls.set('dig.'+id,e.type==='checkbox'?(e.checked?'1':'0'):e.value);if(id==='dSeen')loadDig();else renderDig()}}
+document.querySelectorAll('#digHead th.sort').forEach(th=>th.onclick=()=>{const k=th.dataset.k;
+  digSort=digSort[0]===k?[k,!digSort[1]]:[k,k!=='score'];renderDig()});
+$('gAll').onclick=e=>{e.preventDefault();digSel.clear();digStyle='';saveDigSel();renderDig()};
+function saveDigSel(){ls.set('dig.genres',JSON.stringify([...digSel]));ls.set('dig.style',digStyle)}
+$('recRefresh').onclick=async()=>{try{showSync(await post('/api/recs/refresh'));setTimeout(pollSync,800)}catch(e){say(errText(e))}};
+
+let digLoadedAt=0;
+async function loadDig(){digLoadedAt=Date.now();try{digRecs=(await get('/api/recs'+($('dSeen').checked?'?states=new,seen':'?states=new'))).items;renderDig()}catch(e){say(errText(e))}}
+
+function digBase(){const q=$('dq').value.trim().toLowerCase();
+  return digRecs.filter(r=>(r.source==='cosine'?$('dCos').checked:$('dBc').checked)&&r.state!=='dismissed'&&r.state!=='wanted'&&
+    (!q||`${r.artist} ${r.title} ${r.style||''}`.toLowerCase().includes(q)))}
+function visibleDig(){
+  let v=digBase().filter(r=>!digSel.size||digSel.has(r.genre)).filter(r=>!digStyle||r.style===digStyle);
+  const [k,asc]=digSort,dir=asc?1:-1;
+  if(k!=='score'||asc)v.sort((a,b)=>{const A=k==='genre'?a.genre+' '+(a.style||''):a[k],B=k==='genre'?b.genre+' '+(b.style||''):b[k];
+    return dir*(typeof A==='number'?A-B:String(A||'').localeCompare(String(B||'')))});
+  return v}
+
+function renderGenres(){const base=digBase(),n={},st={};
+  base.forEach(r=>{n[r.genre]=(n[r.genre]||0)+1;if(r.style){(st[r.genre]=st[r.genre]||{})[r.style]=(st[r.genre][r.style]||0)+1}});
+  const gs=Object.keys(n).sort((a,b)=>n[b]-n[a]),box=$('genreList');box.replaceChildren();
+  for(const g of gs){const row=el('div',null,{className:'gitem'+(digSel.has(g)?' on':'')});
+    row.append(el('span',genreName(g)),el('span',String(n[g]),{className:'hint'}));
+    row.onclick=e=>{if(e.ctrlKey||e.metaKey){digSel.has(g)?digSel.delete(g):digSel.add(g)}else if(digSel.size===1&&digSel.has(g)){digSel.clear()}else{digSel.clear();digSel.add(g)}
+      digStyle='';saveDigSel();renderDig()};
+    box.append(row);
+    // styles of a single selected genre, to narrow down further
+    if(digSel.size===1&&digSel.has(g)&&st[g]){const ss=Object.keys(st[g]).sort((a,b)=>st[g][b]-st[g][a]).slice(0,30);
+      const wrap=el('div',null,{className:'styles'});
+      for(const s of ss){const c=el('span',`${s} ${st[g][s]}`,{className:'schip'+(digStyle===s?' on':'')});
+        c.onclick=()=>{digStyle=digStyle===s?'':s;saveDigSel();renderDig()};wrap.append(c)}
+      box.append(wrap)}}
+  $('nDig').textContent=base.filter(r=>r.state==='new').length||''}
+
+function recItem(r){return {raw:`${r.artist} — ${r.title}`,rec_key:r.key,
+  hit:r.video_id?{source:'cosine',id:r.video_id,url:'https://www.youtube.com/watch?v='+r.video_id,title:r.name,score:1,ok:true}:r.bandcamp_url?{source:'bandcamp',url:r.bandcamp_url,title:r.title,score:1,ok:true}:null}}
+
+function digRow(r){const tr=el('tr',null,{id:'D'+r.key,className:'r'+(r===digCur&&mode==='dig'?' playing':'')+(r.state==='seen'?' seen':'')});
+  tr.ondblclick=e=>{if(!e.target.closest('a,button,input'))digPlay(r)};
+  tr.onclick=e=>{if(!e.target.closest('a,button,input'))selectRow(tr)};
+  const img=el('img',null,{className:'thumb',loading:'lazy',alt:'',onerror:()=>{img.style.visibility='hidden'}});
+  if(r.art_url)img.src=r.art_url;else if(r.video_id)img.src=`https://i.ytimg.com/vi/${r.video_id}/default.jpg`;else img.style.visibility='hidden';
+  const g=td([genreName(r.genre),r.style].filter(Boolean).join(' · '));
+  const why=td(r.reasons.length?t(r.reasons.length>1?'dig.becauseMore':'dig.because',{t:`${r.reasons[0].artist} — ${r.reasons[0].title}`,n:r.reasons.length-1}):'');
+  why.title=r.reasons.map(x=>`${x.artist} — ${x.title}`).join('\n');
+  const src=td(null);src.append(el('span',r.source==='cosine'?'cosine':'Bandcamp',{className:'chip '+(r.source==='cosine'?'discogs':'bandcamp')}));
+  const act=td(null,'act');
+  act.append(btn('▶',t('act.play'),()=>digPlay(r)),btn('≈',t('act.similar'),()=>simFor(tr,recItem(r))),btn('+',t('act.addPl'),e=>plMenu(e.currentTarget,[recItem(r)])));
+  if(r.discogs_id)act.append(btn('W',t('act.want'),()=>digWant(r)));
+  if(r.bandcamp_url)act.append(btn('♡',t('act.bcWish'),()=>digBcWish(r)));
+  act.append(btn('S',t('act.slsk'),()=>slskFor(`${r.artist} ${r.title}`,`${r.artist} — ${r.title}`)),btn('✕',t('act.dismiss'),()=>digDismiss(r,false)));
+  const ti=td(r.title);ti.title=r.name||r.title;
+  tr.append(td(img),td(r.artist),ti,g,why,src,act);tr.children[1].title=r.artist;return tr}
+
+function renderDig(){renderGenres();
+  document.querySelectorAll('#digHead th.sort').forEach(th=>{th.classList.toggle('on',th.dataset.k===digSort[0]);th.classList.toggle('asc',th.dataset.k===digSort[0]&&digSort[1])});
+  digView=visibleDig();const fr=document.createDocumentFragment();
+  for(const r of digView.slice(0,600))fr.append(digRow(r));
+  $('digBody').replaceChildren(fr);
+  const e=$('digEmpty');e.replaceChildren();
+  const building=lastSync&&lastSync.recs&&lastSync.recs.state==='running';
+  if(!digRecs.length&&building){e.hidden=false;e.append(el('b',t('dig.buildingT')),t('dig.buildingB'))}
+  else if(!digRecs.length){e.hidden=false;e.append(el('b',t('dig.emptyT')),t('dig.emptyB'))}
+  else if(!digView.length){e.hidden=false;e.append(el('b',t('dig.noneT')),t('dig.noneB'))}
+  else e.hidden=true;
+  $('digCount').textContent=t('dig.count',{n:digView.length})}
+
+function markDig(r){if(!r)return;const tr=$('D'+r.key);if(tr){tr.classList.toggle('playing',r===digCur&&mode==='dig');if(r===digCur)tr.scrollIntoView({block:'nearest'})}}
+async function setRecState(r,state){r.state=state;try{await post('/api/recs/state',{key:r.key,state})}catch{}}
+async function digPlay(r){mode='dig';const prev=digCur;digCur=r;markDig(prev);markDig(r);artURL=r.art_url||'';
+  const label=`${r.artist} — ${r.title}`;lcdT(label,'lcd.loading');
+  if(r.state==='new')setRecState(r,'seen');
+  try{const {items}=await post('/api/recs/play',{key:r.key});if(digCur!==r)return;
+    const it=items[0];
+    const why=r.reasons.length?`${r.reasons[0].artist} — ${r.reasons[0].title}`:'';
+    playMedia(it.hit,label,[genreName(r.genre),r.style,why].filter(Boolean).join(' · '))}
+  catch(e){if(digCur!==r)return;lcd(null,errText(e));setTimeout(()=>{if(digCur===r)digNext()},2000)}}
+function digNext(){const i=digView.indexOf(digCur);const n=digView[i+1]||null;if(n)digPlay(n)}
+function digPrev(){const i=digView.indexOf(digCur);if(i>0)digPlay(digView[i-1])}
+$('radio').onclick=()=>{if(!digView.length)return;const first=digView.find(r=>r.state==='new')||digView[0];digPlay(first)};
+async function digDismiss(r,andNext){const i=digView.indexOf(r);await setRecState(r,'dismissed');
+  const nextR=digView[i+1];renderDig();if(andNext&&r===digCur&&nextR)digPlay(nextR)}
+async function digWant(r){
+  if(r.discogs_id){try{const res=await post('/api/discogs/add',{release_id:r.discogs_id,where:'want',rec_key:r.key});r.state='wanted';say(t('msg.'+res.code,res.args));libDirty=true;renderDig()}catch(e){say(errText(e))}}
+  else if(r.bandcamp_url)digBcWish(r);
+  else say(t('err.no_release_id'))}
+async function digBcWish(r){say('…');
+  try{const res=await post('/api/bandcamp/wish',{url:r.bandcamp_url,rec_key:r.key});r.state='wanted';say(t('msg.'+res.code));libDirty=true;renderDig()}catch(e){say(errText(e))}}
+function digToLastPlaylist(r){const pl=playlists.find(p=>p.id===lastPl);
+  if(pl)addToPlaylist(pl.id,[recItem(r)]);else{const tr=$('D'+r.key);plMenu(tr?tr.querySelector('button[title="'+t('act.addPl')+'"]')||tr:$('radio'),[recItem(r)])}}
+
+// ================= PLAYLISTS =================
+let plCur=+ls.get('pl.cur','0')||0,plItems=[],plTimer=null,plPlaying=null;
+const COLORS=['#5fae2b','#2c6fb4','#d28a17','#b8382a','#7d4fb0','#1c7c97','#8a9482','#c2477e'];
+let plEditId=0,plColor=COLORS[0];
+function plColorsUI(){const box=$('plColors');box.replaceChildren(...COLORS.map(c=>{const d=el('span',null,{className:'cdot big'+(c===plColor?' on':''),style:'background:'+c});d.onclick=()=>{plColor=c;plColorsUI()};return d}))}
+function openPlForm(pl){plEditId=pl?pl.id:0;$('plName').value=pl?pl.name:'';$('plGroup').value=pl?pl.group||'':'';$('plDate').value=pl?pl.event_date||'':'';
+  plColor=pl&&pl.color||COLORS[playlists.length%COLORS.length];plColorsUI();$('plForm').hidden=false;$('plName').focus();
+  $('plGroups').replaceChildren(...[...new Set(playlists.map(p=>p.group).filter(Boolean))].map(g=>el('option',null,{value:g})))}
+$('plNew').onclick=()=>openPlForm(null);$('plCancel').onclick=()=>{$('plForm').hidden=true};
+$('plSave').onclick=async()=>{try{const {id}=await post('/api/playlists/save',{id:plEditId,name:$('plName').value,group:$('plGroup').value.trim(),
+    event_date:$('plDate').value,color:plColor});$('plForm').hidden=true;plCur=id;ls.set('pl.cur',id);await loadPlaylists();loadPlItems()}catch(e){say(errText(e))}};
+$('plName').onkeydown=e=>{if(e.key==='Enter')$('plSave').click()};
+
+async function loadPlaylists(quiet){try{playlists=(await get('/api/playlists')).items}catch{return}
+  $('nPl').textContent=playlists.length||'';if(quiet&&tabNow!=='pl')return;
+  if(!playlists.find(p=>p.id===plCur))plCur=playlists.length?playlists[0].id:0;renderPlList();loadPlItems()}
+function renderPlList(){const box=$('plList');box.replaceChildren();let grp=null;
+  for(const p of playlists){if((p.group||'')!==grp){grp=p.group||'';box.append(el('div',grp||t('pl.noGroup'),{className:'mi-h'}))}
+    const row=el('div',null,{className:'plitem'+(p.id===plCur?' on':'')});
+    row.append(el('span',null,{className:'cdot',style:'background:'+(p.color||'#8a9482')}),el('span',p.name,{className:'grow'}),
+      el('span',p.event_date?p.event_date.slice(5).split('-').reverse().join('.')+'  ':'',{className:'hint'}),el('span',`${p.done}/${p.count}`,{className:'hint'}));
+    row.onclick=()=>{plCur=p.id;ls.set('pl.cur',p.id);renderPlList();loadPlItems()};box.append(row)}}
+
+async function loadPlItems(){clearTimeout(plTimer);if(!plCur){plItems=[];renderPlItems();return}
+  try{plItems=(await get('/api/playlists/items?id='+plCur)).items}catch(e){say(errText(e))}
+  renderPlItems();
+  const busy=plItems.some(x=>x.state==='searching'||(x.state==='queued'&&x.phase!=='done'&&x.phase!=='failed'&&x.phase!=='deliver_failed'));
+  if(tabNow==='pl'&&busy)plTimer=setTimeout(()=>{loadPlItems();loadPlaylists(true)},2000)}
+
+function plStatus(x){
+  if(x.state!=='queued')return td(t('pl.st.'+x.state)+(x.error&&x.state==='failed'?': '+x.error:''));
+  const ph=x.phase||'queued',pct=ph==='done'?100:x.percent||0;
+  const pr=el('div',null,{className:'prog '+(ph==='active'||ph==='fetching'?'active':ph==='failed'||ph==='deliver_failed'?'failed':'')});
+  const bar=el('i');bar.style.width=pct+'%';pr.append(bar,el('span',ph==='done'?t('dl.done'):t('dl.'+ph)+(pct&&ph!=='queued'?' '+Math.round(pct)+'%':'')));
+  const c=td(pr);if(x.error)c.title=codeText(x.error);return c}
+
+function plRow(x,i){const tr=el('tr',null,{className:'r'+(x===plPlaying&&mode==='pl'?' playing':''),draggable:true});tr.dataset.id=x.id;
+  tr.ondblclick=e=>{if(!e.target.closest('a,button,input'))plPlay(x)};
+  tr.onclick=e=>{if(!e.target.closest('a,button,input'))selectRow(tr)};
+  tr.ondragstart=e=>{e.dataTransfer.setData('text/plain',String(x.id));tr.classList.add('dragging')};
+  tr.ondragend=()=>tr.classList.remove('dragging');
+  tr.ondragover=e=>{e.preventDefault();tr.classList.add('dropzone')};tr.ondragleave=()=>tr.classList.remove('dropzone');
+  tr.ondrop=e=>{e.preventDefault();tr.classList.remove('dropzone');const id=+e.dataTransfer.getData('text/plain');if(id===x.id)return;
+    const from=plItems.findIndex(y=>y.id===id),to=plItems.indexOf(x);if(from<0)return;const [m]=plItems.splice(from,1);plItems.splice(to,0,m);
+    renderPlItems();post('/api/playlists/reorder',{playlist_id:plCur,ids:plItems.map(y=>y.id)}).catch(e=>say(errText(e)))};
+  const file=td(x.local?x.local.split(/[\\/]/).pop():x.slsk?x.slsk.filename.split(/[\\/]/).pop():'');file.title=x.local||(x.slsk?`${x.slsk.username}: ${x.slsk.filename}`:'');
+  const note=td(x.note||'');note.className='note';note.title=t('act.note');
+  note.onclick=()=>{const inp=el('input',null,{className:'inset',value:x.note||'',placeholder:t('pl.notePh')});note.replaceChildren(inp);inp.focus();
+    const save=()=>{x.note=inp.value;post('/api/playlists/item',{id:x.id,action:'note',note:inp.value}).catch(()=>{});note.textContent=x.note};
+    inp.onblur=save;inp.onkeydown=e=>{if(e.key==='Enter')inp.blur();if(e.key==='Escape'){inp.value=x.note||'';inp.blur()}}};
+  const act=td(null,'act');
+  act.append(btn('▶',t('act.play'),()=>plPlay(x)));
+  if(x.state==='choose')act.append(btn('?',t('act.choose'),()=>choosePanel(tr,x),'go'));
+  if(x.state==='notfound'||x.state==='failed'||x.phase==='deliver_failed'||x.phase==='failed')act.append(btn('↻',t('pl.retry'),()=>plItemAction(x,'retry')));
+  if(x.local)act.append(btn(t('act.folder'),t('act.reveal'),()=>post('/api/slsk/reveal',{path:x.local}).catch(e=>say(errText(e)))));
+  act.append(btn('≈',t('act.similar'),()=>simFor(tr,{raw:x.raw,hit:x.hit})),btn('S',t('act.slsk'),()=>slskFor(x.raw.replace(' — ',' '),x.raw)),btn('✕',t('act.remove'),()=>plItemAction(x,'delete')));
+  const name=td(x.raw);name.title=x.raw;
+  tr.append(td('⋮⋮','drag'),td(String(i+1),'num'),name,plStatus(x),file,note,act);tr.children[0].title=t('pl.drag');return tr}
+
+function renderPlItems(){const pl=playlists.find(p=>p.id===plCur);
+  $('plBar').hidden=!pl;
+  if(pl){$('plTitle').textContent=pl.name;$('plDot').style.background=pl.color||'#8a9482';
+    const d=plItems.filter(x=>x.phase==='done').length;
+    $('plMeta').textContent=' '+t('pl.meta',{n:plItems.length,d})+(pl.event_date?' · '+pl.event_date:'')}
+  const fr=document.createDocumentFragment();plItems.forEach((x,i)=>fr.append(plRow(x,i)));$('plBody').replaceChildren(fr);
+  const e=$('plEmpty');e.replaceChildren();
+  if(!playlists.length){e.hidden=false;e.append(el('b',t('pl.noneT')),t('pl.noneB'))}
+  else if(!plItems.length){e.hidden=false;e.append(el('b',t('pl.emptyT')),t('pl.emptyB'))}
+  else e.hidden=true}
+
+async function plItemAction(x,action,extra){try{await post('/api/playlists/item',Object.assign({id:x.id,action},extra||{}));loadPlItems();loadPlaylists(true)}catch(e){say(errText(e))}}
+function choosePanel(tr,x){const p=panel(tr,'choose');if(!p)return;p.append(el('div',t('pl.candidates'),{className:'hint'}));
+  for(const c of x.candidates||[]){const line=el('div',null,{className:'line'});
+    line.append(el('span',null,{className:'dot '+(c.match>=0.8?'ok':c.match>=0.5?'weak':'miss'),title:t('slsk.matchDot',{m:c.match})}),stars(c.quality),
+      el('span',c.name),el('span',`${c.ext.toUpperCase()} ${c.bitrate||''} · ${fmtSize(c.size)} · ${c.username} · ${c.free_slot?t('slsk.free'):c.queue}`,{className:'hint'}),
+      el('button',t('pl.dlThis'),{className:'btn sm go',onclick:()=>plItemAction(x,'choose',{slsk:{username:c.username,filename:c.filename,size:c.size}})}));
+    p.append(line)}
+  const l=el('div',null,{className:'line'});
+  l.append(el('button',t('pl.searchManually'),{className:'btn',onclick:()=>slskFor(x.raw.replace(' — ',' '),x.raw)}),el('button',t('pl.retry'),{className:'btn',onclick:()=>plItemAction(x,'retry')}));
+  p.append(l)}
+
+$('plDl').onclick=async()=>{try{const r=await post('/api/playlists/download',{id:plCur});say(t('pl.dlStarted',{q:r.queued,s:r.searching}));loadPlItems()}catch(e){say(errText(e))}};
+$('plExport').onclick=async()=>{try{const r=await post('/api/playlists/export',{id:plCur});
+    say(t('pl.exported',{f:r.files,folder:r.folder,m:r.missing?t('pl.exportedMissing',{n:r.missing}):''}));
+    post('/api/slsk/reveal',{path:r.folder}).catch(()=>{})}catch(e){say(errText(e))}};
+$('plEdit').onclick=()=>{const pl=playlists.find(p=>p.id===plCur);if(pl)openPlForm(pl)};
+$('plDel').onclick=async()=>{const pl=playlists.find(p=>p.id===plCur);if(!pl||!confirm(t('pl.confirmDel',{name:pl.name})))return;
+  try{await post('/api/playlists/delete',{id:pl.id});plCur=0;await loadPlaylists()}catch(e){say(errText(e))}};
+
+function plHit(x){if(x.local)return {stream:'/api/slsk/file?path='+encodeURIComponent(x.local),url:'',source:'file',title:x.raw};return x.hit}
+async function plPlay(x){mode='pl';const prev=plPlaying;plPlaying=x;renderPlItems();artURL='';
+  const h=plHit(x),pl=playlists.find(p=>p.id===plCur),i=plItems.indexOf(x);
+  const sub=`${pl?pl.name+' · ':''}${t('lcd.ofTracks',{i:i+1,n:plItems.length})}`;
+  if(h&&(h.stream||isYT(h)||h.source==='soundcloud'))return playMedia(h,x.raw,sub);
+  if(h&&h.source==='bandcamp'&&h.url){lcdT(x.raw,'lcd.loading');
+    try{const {items}=await post('/api/library/play-url',{url:h.url});if(plPlaying!==x)return;return playMedia(items[0].hit,x.raw,sub)}catch(e){}}
+  // nothing stored to play: look it up like a tracklist line
+  lcdT(x.raw,'lcd.loading');
+  try{const r=await post('/api/resolve',{raw:x.raw,threshold:0.8});if(plPlaying!==x)return;
+    if(r.hit&&r.hit.url)return playMedia(r.hit,x.raw,sub)}catch(e){}
+  if(plPlaying===x){lcdT(x.raw,'lcd.notFound');setTimeout(()=>{if(plPlaying===x)plNext(1)},1500)}}
+function plNext(d){const i=plItems.indexOf(plPlaying);const n=plItems[i+d];if(n)plPlay(n)}
+function plPlayAll(){if(plItems.length)plPlay(plItems[0])}
+$('plPlay').onclick=plPlayAll;
+
+// ================= SOULSEEK: built-in client, status, shared folders =================
+let slState=null,slTimer=null;
+function slLabel(st){if(!st)return {text:'Soulseek',lamp:''};
+  if(st.mode==='off')return {text:t('st.slOff'),lamp:''};
+  const b=st.builtin;
+  if(b){if(b.state==='no_login')return {text:t('st.slNoLogin'),lamp:''};
+    if(b.state==='installing')return {text:t('st.slInstalling',{p:Math.round((b.progress||0)*100)}),lamp:'busy'};
+    if(b.state==='starting')return {text:t('st.slStarting'),lamp:'busy'};
+    if(b.state==='failed')return {text:t('st.slFailed'),lamp:'bad',title:b.error?errText(b.error):''}}
+  if(!st.reached)return {text:t('st.slskdDown'),lamp:'bad',title:st.error?errText(st.error):''};
+  if(!st.logged_in)return {text:t('st.slConnecting'),lamp:'busy'};
+  return {text:t('st.slOn',{u:st.username||''}),lamp:'ok'}}
+function showSlsk(){const l=slLabel(slState);lamp('lSl',l.lamp);$('stSl').textContent=l.text;$('stSl').title=l.title||'';
+  if($('cfg').open)showBuiltinState()}
+function showBuiltinState(){const box=$('slBuiltinState');box.replaceChildren();const st=slState;
+  if(!st||st.mode!=='builtin'||$('slMode').value!=='builtin')return;
+  const l=slLabel(st);box.append(el('span',null,{className:'lamp '+(l.lamp||'')}),' ',l.text);
+  if(st.builtin&&st.builtin.version)box.append(el('span',' · slskd '+st.builtin.version,{className:'hint'}));
+  if(l.title)box.append(el('div',l.title,{className:'err'}));
+  if(st.builtin&&st.builtin.state==='installing'){const bar=el('div',null,{className:'sbar'});bar.append(el('i',null,{style:`width:${Math.round((st.builtin.progress||0)*100)}%`}));box.append(bar)}}
+async function pollSlState(){clearTimeout(slTimer);
+  try{slState=await get('/api/slsk/state')}catch{slState=null}
+  showSlsk();
+  const l=slLabel(slState);const busy=l.lamp==='busy'||l.lamp==='bad';
+  slTimer=setTimeout(pollSlState,busy?2000:15000);
+  if(slState&&slState.logged_in&&tabNow==='slsk')pollDl()}
+pollSlState();
+
+// shares widget: the same list in Settings and in the setup wizard
+function sharesUI(root){
+  root.replaceChildren();
+  const head=el('div',null,{className:'shead'}),state=el('span',null,{className:'hint grow'}),scan=el('button',t('sh.rescan'),{className:'btn',type:'button'});
+  head.append(el('b',t('sh.title')),state,scan);
+  const list=el('div',null,{className:'shlist'}),bar=el('div',null,{className:'sbar'}),barI=el('i');bar.append(barI);bar.hidden=true;
+  const add=el('div',null,{className:'row2'}),path=el('input',null,{className:'inset grow',placeholder:t('sh.pathPh'),spellcheck:false}),
+    pick=el('button',t('sl.choose'),{className:'btn',type:'button'}),alias=el('input',null,{className:'inset',placeholder:t('sh.aliasPh'),style:'width:140px'}),
+    addB=el('button',t('sh.add'),{className:'btn go',type:'button'});
+  add.append(path,pick,alias,addB);
+  const hint=el('div',null,{className:'hint'}),err=el('div',null,{className:'err'});
+  root.append(head,bar,list,add,hint,err);
+  let view=null,timer=null;
+  function render(v){view=v;const rows=v.items||[];list.replaceChildren();
+    if(!rows.length)list.append(el('div',t(v.editable?'sh.none':'sh.noneRemote'),{className:'none'}));
+    else{const tb=el('tbody');for(const x of rows){const tr=el('tr',null,{className:x.missing?'missing':''});
+      const name=x.alias||x.path.split(/[\\/]/).filter(Boolean).pop()||x.path;
+      const n=el('td',name),pth=el('td',x.path,{className:'hint'}),c=el('td',x.missing?t('sh.missing'):x.files!=null?t('sh.files',{n:x.files.toLocaleString()}):'',{className:'c'});
+      n.title=x.alias?t('sh.aliasTip',{a:x.alias}):'';pth.title=x.path;
+      const xt=el('td',null,{className:'x'});
+      if(v.editable)xt.append(btn('✕',t('sh.remove'),()=>act({action:'remove',raw:x.raw})));
+      tr.append(n,pth,c,xt);tb.append(tr)}
+      const tbl=el('table');tbl.append(tb);list.append(tbl)}
+    add.hidden=!v.editable;pick.hidden=v.mode!=='builtin';
+    scan.hidden=!(v.mode==='builtin'?slState&&slState.reached:v.reason!=='slskd_down');
+    bar.hidden=!v.scanning;barI.style.width=Math.round((v.progress||0)*100)+'%';
+    state.textContent=v.scanning?t('sh.scanning',{p:Math.round((v.progress||0)*100)}):v.pending?t('sh.pending'):
+      (v.files||v.dirs)?t('sh.total',{f:(v.files||0).toLocaleString(),d:(v.dirs||0).toLocaleString()}):'';
+    hint.textContent=v.reason==='remote_config_off'?t('sh.remoteOff'):v.reason==='slskd_down'?(v.error?errText(v.error):t('st.slskdDown')):
+      v.mode==='builtin'?t('sh.hintBuiltin'):t('sh.hintServer');
+    clearTimeout(timer);if((v.scanning||v.pending)&&root.isConnected&&root.closest('dialog')?.open)timer=setTimeout(load,1500)}
+  async function load(){err.textContent='';try{render(await get('/api/slsk/shares'))}catch(e){err.textContent=errText(e)}}
+  async function act(body){err.textContent='';addB.disabled=true;
+    try{render(await post('/api/slsk/shares',body));if(body.action==='add'){path.value='';alias.value=''}}catch(e){err.textContent=errText(e)}finally{addB.disabled=false}}
+  addB.onclick=()=>{const p=path.value.trim();if(!p){err.textContent=t('err.share_bad_path');return}act({action:'add',path:p,alias:alias.value.trim()})};
+  path.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addB.click()}};
+  scan.onclick=()=>act({action:'rescan'});
+  pick.onclick=async()=>{const p=await pickFolder(t('sh.pickTitle'));if(p){path.value=p;addB.click()}};
+  return {load}}
+async function pickFolder(title){try{return (await post('/api/pick-folder',{title})).path||''}catch(e){say(errText(e));return ''}}
+
+let cfgShares=null;
+function slForm(){const m=$('slMode').value;
+  document.querySelectorAll('.xsec[data-sl]').forEach(x=>x.hidden=!x.dataset.sl.split(' ').includes(m));
+  $('xferBox').hidden=m!=='server';
+  $('slModeHint').textContent=t('sl.h_'+m);
+  $('slPortHint').textContent=t('sl.portHint',{p:$('slPort').value.trim()||settings.slsk_listen_port_default||50300});
+  const box=$('shBox');
+  if(m==='off')return;
+  if(m!==settings.slsk_mode){box.replaceChildren(el('div',t('sh.saveFirst'),{className:'hint'}));cfgShares=null;return}
+  cfgShares=sharesUI(box);cfgShares.load();showBuiltinState()}
+$('slMode').onchange=slForm;$('slPort').oninput=()=>{$('slPortHint').textContent=t('sl.portHint',{p:$('slPort').value.trim()||50300})};
+$('slDlPick').onclick=async()=>{const p=await pickFolder(t('sl.dlTitle'));if(p)$('slDl').value=p};
+
+// ================= SETUP WIZARD =================
+const WIZ=['hello','discogs','bandcamp','cosine','soulseek','shares','done'];
+let wizI=0,wizShares=null,wizDone={};
+function wizSlMode(){return document.querySelector('input[name=wizSl]:checked').value}
+function wizSteps(){return WIZ.filter(x=>x!=='shares'||wizSlMode()==='builtin')}
+function wizShow(){const steps=wizSteps();if(wizI>=steps.length)wizI=steps.length-1;const step=steps[wizI];
+  document.querySelectorAll('#wiz .wpage').forEach(p=>p.hidden=p.dataset.step!==step);
+  $('wizSteps').replaceChildren(...steps.map((_,i)=>el('li',null,{className:i<wizI?'done':i===wizI?'on':''})));
+  $('wizCount').textContent=t('wiz.count',{i:wizI+1,n:steps.length});
+  $('wizBack').hidden=wizI===0;$('wizSkip').hidden=step==='hello'||step==='done';
+  $('wizNext').textContent=t(step==='done'?'wiz.finish':step==='hello'?'wiz.start':'wiz.next');
+  $('wizLater').hidden=step==='done';$('wizMsg').textContent='';
+  document.querySelectorAll('#wiz .xsec[data-wsl]').forEach(x=>x.hidden=x.dataset.wsl!==wizSlMode());
+  if(step==='discogs')$('wizDgState').textContent=settings.discogs_user?t('settings.connectedAs',{u:settings.discogs_user}):'';
+  if(step==='cosine')$('wizCosState').textContent=settings.cosine_key?t('wiz.saved'):'';
+  if(step==='shares'){wizShares=sharesUI($('wizShares'));wizShares.load()}
+  if(step==='done')wizSummary()}
+function wizSummary(){const s=settings,ul=$('wizSum');ul.replaceChildren();
+  const line=(ok,label,detail)=>{const li=el('li');li.append(el('span',null,{className:'lamp '+(ok?'ok':'')}),el('b',label),el('span',detail,{className:'hint'}));ul.append(li)};
+  line(!!s.discogs_user,'Discogs',s.discogs_user?t('settings.connectedAs',{u:s.discogs_user}):t('wiz.skipped'));
+  line(!!wizDone.bandcamp,'Bandcamp',wizDone.bandcamp?t('wiz.bcOpened'):t('wiz.skipped'));
+  line(!!s.cosine_key,'cosine.club',s.cosine_key?t('wiz.saved'):t('wiz.skipped'));
+  line(!!s.slsk_ready,'Soulseek',s.slsk_ready?t(s.slsk_mode==='builtin'?'wiz.slOnBuiltin':'wiz.slOnServer',{u:s.slsk_username||''}):t('wiz.skipped'))}
+async function wizSave(body){$('wizNext').disabled=true;try{applySettings(await post('/api/settings',body));return true}
+  catch(e){$('wizMsg').textContent=errText(e);return false}finally{$('wizNext').disabled=false}}
+async function wizNext(skip){const step=wizSteps()[wizI];
+  if(!skip){
+    if(step==='hello'&&$('wizLang').value!==lang){lang=$('wizLang').value;ls.set('lang',lang);rerenderAll()}
+    if(step==='discogs'&&$('wizDg').value.trim()){$('wizDgState').textContent=t('wiz.checking');if(!await wizSave({discogs_token:$('wizDg').value.trim()})){$('wizDgState').textContent='';return}$('wizDg').value=''}
+    if(step==='cosine'&&$('wizCos').value.trim()){$('wizCosState').textContent=t('wiz.checking');if(!await wizSave({cosine_key:$('wizCos').value.trim()})){$('wizCosState').textContent='';return}$('wizCos').value=''}
+    if(step==='soulseek'){const m=wizSlMode();
+      if(m==='builtin'){const u=$('wizSlUser').value.trim(),pw=$('wizSlPass').value;
+        if(!u||(!pw&&!settings.slsk_password)){$('wizMsg').textContent=t('wiz.slNeed');return}
+        const b={slsk_mode:'builtin',slsk_username:u,slsk_downloads:$('wizSlDl').value.trim()};if(pw)b.slsk_password=pw;
+        if(!await wizSave(b))return;$('wizSlPass').value='';pollSlState()}
+      else{const u=$('wizSlUrl').value.trim();if(!u){$('wizMsg').textContent=t('wiz.slNeedUrl');return}
+        const b={slsk_mode:'server',slskd_url:u};if($('wizSlKey').value.trim())b.slskd_key=$('wizSlKey').value.trim();
+        $('wizMsg').textContent=t('wiz.checking');if(!await wizSave(b))return;$('wizMsg').textContent='';pollSlState()}}
+    if(step==='done'){await wizClose();return}}
+  wizI++;wizShow()}
+async function wizClose(){try{applySettings(await post('/api/settings',{wizard_done:'1'}))}catch{}
+  $('wiz').close();if(settings.discogs_user&&!wizDone.synced){wizDone.synced=true;post('/api/sync/discogs').then(r=>{showSync(r);pollSync()}).catch(()=>{})}
+  pollSlState()}
+$('wizNext').onclick=()=>wizNext(false);$('wizSkip').onclick=()=>wizNext(true);
+$('wizBack').onclick=()=>{if(wizI>0){wizI--;wizShow()}};
+$('wizLater').onclick=wizClose;
+$('wiz').addEventListener('cancel',e=>{e.preventDefault()});
+document.querySelectorAll('input[name=wizSl]').forEach(r=>r.onchange=wizShow);
+$('wizBc').onclick=async()=>{try{await post('/api/bandcamp/show');wizDone.bandcamp=true;$('wizBcState').textContent=t('wiz.bcOpened')}catch(e){$('wizBcState').textContent=errText(e)}};
+$('wizSlDlPick').onclick=async()=>{const p=await pickFolder(t('sl.dlTitle'));if(p)$('wizSlDl').value=p};
+function openWizard(){wizI=0;$('wizLang').value=lang;$('wizSlDl').placeholder=settings.slsk_downloads_default||'';
+  $('wizSlUser').value=settings.slsk_username||'';wizShow();$('wiz').showModal()}
+$('wizOpen').onclick=()=>{$('cfg').close();openWizard()};
+get('/api/settings').then(s=>{if(s.show_wizard)openWizard()}).catch(()=>{});
+
+// ================= SEARCH (Discogs) =================
+let srQ='',srPage=0,srPages=0,srItems=[],srTotal=0,srBusy=false;
+$('srVinyl').checked=ls.get('sr.vinyl','0')==='1';
+$('srVinyl').onchange=()=>{ls.set('sr.vinyl',$('srVinyl').checked?'1':'0');if(srQ)runSearch(srQ)};
+$('gsForm').onsubmit=e=>{e.preventDefault();const q=$('gs').value.trim();if(q)runSearch(q)};
+async function runSearch(q){srQ=q;srPage=0;srItems=[];tab('search');renderSearch();await searchMore()}
+async function searchMore(){if(srBusy)return;srBusy=true;$('srEmpty').hidden=false;$('srEmpty').replaceChildren(el('b',t('search.searching')));
+  try{const r=await get(`/api/search?q=${encodeURIComponent(srQ)}&page=${srPage+1}&vinyl=${$('srVinyl').checked?1:0}`);
+    srPage=r.page;srPages=r.pages;srTotal=r.total;srItems=srItems.concat(r.items);srBusy=false;
+    if(srPage>1){r.items.forEach(x=>$('srBody').append(srRow(x)));renderSearch(true)}else renderSearch()}
+  catch(e){srBusy=false;$('srEmpty').replaceChildren(el('b',errText(e)))}}
+function srRow(r){const tr=el('tr',null,{className:'r'});
+  tr.onclick=e=>{if(!e.target.closest('a,button,input'))selectRow(tr)};
+  const img=el('img',null,{className:'thumb',loading:'lazy',alt:'',onerror:()=>{img.style.visibility='hidden'}});if(r.thumb)img.src=r.thumb;else img.style.visibility='hidden';
+  const lab=td([r.label,r.catno].filter(Boolean).join(' · '));lab.title=lab.textContent+(r.country?' · '+r.country:'');
+  const g=td([(r.genres||[])[0]?genreName(r.genres[0]):'',(r.styles||[])[0]||''].filter(Boolean).join(' · '));g.title=(r.styles||[]).join(', ');
+  const fm=td(r.formats||'');fm.title=r.formats||'';
+  const inl=td(null);for(const x of r.in_lib||[]){const [src,list]=x.split(':');
+    inl.append(el('span',`${src==='discogs'?'Discogs':'Bandcamp'} ${list==='want'?t('lib.want'):t('lib.have')}`,{className:`chip ${src} ${list}`}))}
+  const act=td(null,'act');
+  act.append(btn('Discogs',t('act.openDg'),()=>openExt('https://www.discogs.com/release/'+r.id)));
+  const bcBtn=btn('Bandcamp',t('act.openBc'),async()=>{const u=await srBandcamp(r,bcBtn);if(u)openExt(u)});
+  if(r.bcMissing){bcBtn.disabled=true;bcBtn.title=t('err.bc_not_found')}
+  act.append(bcBtn,btn('≈',t('act.similar'),()=>srSimilar(tr,r)),
+    btn('W',t('act.want'),async e=>{const b=e.currentTarget;try{const res=await post('/api/discogs/add',{release_id:r.id,where:'want'});say(t('msg.'+res.code,res.args));
+      r.in_lib=[...new Set([...(r.in_lib||[]),'discogs:want'])];libDirty=true;tr.replaceWith(srRow(r))}catch(x){say(errText(x))}}),
+    btn('♡',t('act.bcWish'),async e=>{const u=await srBandcamp(r,bcBtn);if(!u)return;say('…');
+      try{const res=await post('/api/bandcamp/wish',{url:u});say(t('msg.'+res.code));r.in_lib=[...new Set([...(r.in_lib||[]),'bandcamp:want'])];libDirty=true;tr.replaceWith(srRow(r))}catch(x){say(errText(x))}}));
+  const ti=td(r.title);ti.title=r.title;
+  tr.append(td(img),td(r.artist),ti,td(r.year||'','num'),lab,g,fm,inl,act);tr.children[1].title=r.artist;return tr}
+// srBandcamp finds the release on Bandcamp once and remembers the answer
+async function srBandcamp(r,b){if(r.bandcamp)return r.bandcamp;if(r.bcMissing){say(t('err.bc_not_found'));return ''}
+  b.disabled=true;say('…');
+  try{const res=await post('/api/search/bandcamp',{artist:r.artist,title:r.title});r.bandcamp=res.url;say('');b.disabled=false;return res.url}
+  catch(e){if(e.code==='bc_not_found'){r.bcMissing=true;b.title=t('err.bc_not_found')}else b.disabled=false;say(errText(e));return ''}}
+async function srSimilar(tr,r){const p=panel(tr,'sim');if(!p)return;p.append(el('div',t('sim.searching'),{className:'hint'}));srLoadSimilar(r,p)}
+async function srLoadSimilar(r,p){
+  try{const res=await post('/api/search/similar',{id:r.id});if(!p.isConnected)return;
+    if(!res.items.length){const lk=res.link||{};
+      if(lk.status==='pending'){p.replaceChildren(el('div',t('sim.pending'),{className:'hint'}));setTimeout(()=>{if(p.isConnected)srLoadSimilar(r,p)},30000);return}
+      if(res.submittable){const line=el('div',null,{className:'line'});
+        line.append(el('span',t('sim.unknownRel'),{className:'hint'}),el('button',t('sim.analyse'),{className:'btn go',onclick:async()=>{
+          try{const s=await post('/api/cosine/submit',{url:res.url});p.replaceChildren(el('div',t('sim.pending')+simAllowance(s.allowance),{className:'hint'}));
+            setTimeout(()=>{if(p.isConnected)srLoadSimilar(r,p)},30000)}catch(e){line.append(el('span',' '+errText(e),{className:'err'}))}}}),
+          el('span',simAllowance(res.allowance),{className:'hint'}));
+        p.replaceChildren(line);return}
+      p.replaceChildren(el('div',lk.status==='failed'||lk.status==='refused'?t('sim.failed',{r:lk.reason||lk.status}):t('sim.none'),{className:'hint'}));return}
+    p.replaceChildren(...res.items.map(s=>{const line=el('div',null,{className:'line'});
+      line.append(el('span',s.score!=null?s.score.toFixed(2):'–',{className:'hint',style:'width:32px'}),el('span',s.name));
+      const hit=s.id?{source:'cosine',id:s.id,url:s.url,title:s.name,score:1,ok:true}:null;
+      if(hit)line.append(btn('▶',t('act.play'),()=>{mode='single';playMedia(hit,'≈ '+s.name,`${r.artist} — ${r.title}`)}));
+      line.append(btn('+',t('act.addPl'),e=>plMenu(e.currentTarget,[{raw:s.name,hit}])),btn('S',t('act.slsk'),()=>slskFor(s.name,s.name)));
+      return line}))}
+  catch(e){if(p.isConnected)p.replaceChildren(el('div','cosine: '+errText(e),{className:'err'}))}}
+function renderSearch(keepRows){if(!keepRows){const fr=document.createDocumentFragment();srItems.forEach(r=>fr.append(srRow(r)));$('srBody').replaceChildren(fr)}
+  $('srQuery').textContent=srQ?t('search.for',{q:srQ}):'';$('srCount').textContent=srQ&&!srBusy?t('search.count',{n:srItems.length,total:srTotal}):'';
+  $('nSearch').textContent=srItems.length||'';
+  const e=$('srEmpty');e.replaceChildren();
+  if(!srQ){e.hidden=false;e.append(el('b',t('search.emptyT')),t('search.emptyB'))}
+  else if(!srItems.length&&!srBusy){e.hidden=false;e.append(el('b',t('search.noneT')),t('search.noneB'))}
+  else if(srPage<srPages&&!srBusy){e.hidden=false;e.append(el('button',t('search.more'),{className:'btn',onclick:searchMore}))}
+  else e.hidden=!srBusy}
+
+// ================= DIAGNOSTICS =================
+$('diagRun').onclick=async()=>{$('diagOut').textContent='…';
+  try{$('diagOut').textContent=JSON.stringify(await post('/api/diag',{what:$('diagWhat').value,input:$('diagIn').value}),null,2)}
+  catch(e){$('diagOut').textContent=errText(e)}};
+
+applyStatic();lcdT(null,'lcd.idle');well('none');status();renderSlsk();loadPlaylists(true);tab(ls.get('tab','dig'));pollSync();
+</script>
+</body></html>

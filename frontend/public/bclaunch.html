@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Bandcamp</title>
+<body style="font:14px system-ui;color-scheme:light dark;padding:24px">Bandcamp for DBuddy
+<script>
+// Tell Wails this window can run scripts (otherwise ExecJS stays queued). The background
+// agent then navigates to whatever bandcamp.com page its task needs.
+try { window.chrome.webview.postMessage('wails:runtime:ready'); } catch (e) {}
+</script></body></html>

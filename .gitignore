@@ -1,0 +1,20 @@
+# build output
+/bin/
+*.syso
+
+# Wails scaffolding, recreated by build.ps1
+/build/
+/Taskfile.yml
+/.task/
+/frontend/*
+!/frontend/index.html
+!/frontend/public/
+
+# Go
+/go.sum.bak
+
+# editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
