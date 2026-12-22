@@ -45,11 +45,11 @@ jobs:
     env:
       DBUDDY_VERSION: ${{ needs.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { ref: '${{ env.TAG }}' }
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with: { go-version-file: go.mod }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: lts/* }
       - name: Build the installer
         shell: pwsh
@@ -61,7 +61,7 @@ jobs:
           if (-not $setup) { throw 'no installer in bin' }
           New-Item -ItemType Directory dist | Out-Null
           Copy-Item $setup.FullName "dist/DBuddy-$env:DBUDDY_VERSION-windows-x64-setup.exe"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with: { name: windows, path: dist/*, if-no-files-found: error }
 
   macos:
@@ -70,11 +70,11 @@ jobs:
     env:
       DBUDDY_VERSION: ${{ needs.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { ref: '${{ env.TAG }}' }
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with: { go-version-file: go.mod }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: lts/* }
       - name: Build the universal app
         run: ./build.sh --package
@@ -83,7 +83,7 @@ jobs:
           mkdir dist
           cp bin/DBuddy.dmg "dist/DBuddy-$DBUDDY_VERSION-macos-universal.dmg"
           cp bin/DBuddy.zip "dist/DBuddy-$DBUDDY_VERSION-macos-universal.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with: { name: macos, path: dist/*, if-no-files-found: error }
 
   linux:
@@ -93,16 +93,16 @@ jobs:
       DBUDDY_VERSION: ${{ needs.version.outputs.version }}
       APPIMAGE_EXTRACT_AND_RUN: '1' # the AppImage tools run without FUSE on the runner
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { ref: '${{ env.TAG }}' }
       - name: Install GTK and WebKitGTK
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential pkg-config file \
             libgtk-4-dev libwebkitgtk-6.0-dev libwayland-dev
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with: { go-version-file: go.mod }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: lts/* }
       - name: Build the AppImage and the .deb
         run: ./build.sh --package
@@ -114,14 +114,14 @@ jobs:
           # the AppImage is a bonus: the .deb alone still makes a release
           appimage=$(ls bin/*.AppImage 2>/dev/null | head -n 1 || true)
           if [ -n "$appimage" ]; then cp "$appimage" "dist/DBuddy-$DBUDDY_VERSION-linux-x86_64.AppImage"; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with: { name: linux, path: dist/*, if-no-files-found: error }
 
   release:
     needs: [version, windows, macos, linux]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v6
         with: { path: dist, merge-multiple: true }
       - run: ls -la dist
       - uses: softprops/action-gh-release@v2
