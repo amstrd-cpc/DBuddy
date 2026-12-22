@@ -65,7 +65,7 @@ jobs:
 
   macos:
     needs: version
-    runs-on: macos-14
+    runs-on: macos-latest # Apple Silicon; the universal build covers Intel too
     env:
       DBUDDY_VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -118,6 +118,8 @@ jobs:
 
   release:
     needs: [version, windows, macos, linux]
+    # attach whatever was built: one failed system does not hold back the others
+    if: ${{ !cancelled() && needs.version.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v6
@@ -128,5 +130,4 @@ jobs:
           tag_name: ${{ env.TAG }}
           name: DBuddy ${{ needs.version.outputs.version }}
           files: dist/*
-          fail_on_unmatched_files: true
           generate_release_notes: true
