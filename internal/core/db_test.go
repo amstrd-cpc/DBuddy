@@ -8,6 +8,9 @@ import (
 	"time"
 )
 
+// tests never touch the real credential store
+func init() { secrets = newMemStore() }
+
 func testCore(t *testing.T) *Core {
 	db, err := OpenDB(filepath.Join(t.TempDir(), "t.db"))
 	if err != nil {

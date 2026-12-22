@@ -5,7 +5,7 @@
 # DBuddy
 
 **A digging companion for record collectors and DJs.**<br>
-Discogs, Bandcamp, cosine.club and Soulseek in one window: find a record, hear it, see what sounds like it, want it, download it.
+Discogs, Bandcamp, cosine.club and Soulseek in one window: find a record, hear it, see what sounds like it, want it, download it.<br>For Windows, macOS and Linux.
 
 [![Release](https://img.shields.io/github/v/release/amstrd-cpc/DBuddy?style=for-the-badge&color=5fae2b&label=release)](https://github.com/amstrd-cpc/DBuddy/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/amstrd-cpc/DBuddy/total?style=for-the-badge&color=3a8619)](https://github.com/amstrd-cpc/DBuddy/releases)
@@ -13,6 +13,8 @@ Discogs, Bandcamp, cosine.club and Soulseek in one window: find a record, hear i
 [![Stars](https://img.shields.io/github/stars/amstrd-cpc/DBuddy?style=for-the-badge&color=f5c542)](https://github.com/amstrd-cpc/DBuddy/stargazers)
 <br>
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=flat-square&logo=windows&logoColor=white)
+![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-000000?style=flat-square&logo=apple&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-AppImage%20%7C%20.deb-FCC624?style=flat-square&logo=linux&logoColor=black)
 ![Go](https://img.shields.io/badge/Go-Wails%20v3-00ADD8?style=flat-square&logo=go&logoColor=white)
 ![Languages](https://img.shields.io/badge/UI-English%20%7C%20Русский-93d553?style=flat-square)
 
@@ -82,14 +84,21 @@ Discogs, Bandcamp, cosine.club and Soulseek in one window: find a record, hear i
 
 ## 📦 Install
 
-1. Download **`dbuddy-amd64-installer.exe`** from the [latest release](https://github.com/amstrd-cpc/DBuddy/releases/latest).
-2. Run it. It installs for your user only, so no administrator rights are needed.
-3. Start DBuddy from the Start menu.
+Download the file for your system from the [latest release](https://github.com/amstrd-cpc/DBuddy/releases/latest).
 
-Windows 10 or 11 (64-bit). The installer adds Microsoft WebView2 if it is missing. yt-dlp and the Soulseek client are downloaded on first use and kept up to date.
+| System | File | Notes |
+|---|---|---|
+| **Windows** 10 / 11, 64-bit | `DBuddy-…-windows-x64-setup.exe` | Installs for your user only, no administrator rights. Adds Microsoft WebView2 if it is missing. |
+| **macOS** 11+, Apple Silicon and Intel | `DBuddy-…-macos-universal.dmg` | Drag DBuddy to Applications. |
+| **Linux** (Ubuntu 24.04, Debian 13, Fedora 40 or newer) | `dbuddy_…_amd64.deb` or `DBuddy-…-linux-x86_64.AppImage` | Needs GTK 4 and WebKitGTK 6.0; the .deb pulls them in. |
+
+yt-dlp and the Soulseek client are downloaded on first use and kept up to date, on every system.
 
 > [!NOTE]
-> The installer is not code-signed yet, so Windows SmartScreen may warn about it. Choose **More info → Run anyway**.
+> The builds are not code-signed yet.
+> **Windows:** if SmartScreen warns, choose **More info → Run anyway**.
+> **macOS:** the first time, right-click DBuddy in Applications and choose **Open**, or run `xattr -dr com.apple.quarantine /Applications/DBuddy.app`.
+> **Linux AppImage:** `chmod +x DBuddy-*.AppImage` and run it.
 
 ## 🚀 First run
 
@@ -117,27 +126,34 @@ The interface is in English or Russian (**Settings → General**).
 
 ## 🔒 Your data
 
-- Everything stays on your computer: the library, playlists and settings live in `%APPDATA%\DBuddy`.
-- Tokens, keys and passwords are kept in **Windows Credential Manager**, never in plain files.
+- Everything stays on your computer: the library, playlists and settings live in `%APPDATA%\DBuddy` on Windows, `~/Library/Application Support/DBuddy` on macOS and `~/.config/DBuddy` on Linux.
+- Tokens, keys and passwords are kept in the system's own store: **Credential Manager** on Windows, the **Keychain** on macOS, the **Secret Service** (GNOME Keyring, KWallet) on Linux. Only on a Linux desktop without a Secret Service do they go to a file that only you can read.
 - Your Bandcamp password goes only to Bandcamp; DBuddy keeps the signed-in session.
 - DBuddy talks to Discogs, Bandcamp, cosine.club, YouTube, SoundCloud, the Soulseek network and GitHub (for yt-dlp and slskd updates), and to nothing else.
 
 ## 🛠️ Build from source
 
-Requirements: [Go 1.26+](https://go.dev/dl/) and [Node.js LTS](https://nodejs.org/) on Windows.
+Requirements: [Go 1.26+](https://go.dev/dl/) and [Node.js LTS](https://nodejs.org/). On Linux also `build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev`; on macOS the Xcode command line tools.
 
 ```powershell
+# Windows
 git clone https://github.com/amstrd-cpc/DBuddy.git
 cd DBuddy
 powershell -ExecutionPolicy Bypass -File build.ps1 -Run        # build and start
 powershell -ExecutionPolicy Bypass -File build.ps1 -Installer  # also build the installer
 ```
 
-`build.ps1` installs the Wails CLI, sets up the build scaffolding, builds `bin\dbuddy.exe` and, with `-Installer`, the NSIS installer (it installs NSIS through winget if needed). Tests:
-
-```powershell
-go test ./internal/...
+```sh
+# macOS and Linux
+git clone https://github.com/amstrd-cpc/DBuddy.git
+cd DBuddy
+./build.sh --run       # build and start
+./build.sh --package   # macOS: universal DBuddy.app, .dmg and .zip; Linux: .deb and AppImage
 ```
+
+Both scripts install the Wails CLI and set up the build scaffolding. Tests: `go test ./internal/...`
+
+**Releases** are built by GitHub Actions ([release.yml](.github/workflows/release.yml)): publish a release with a new tag such as `v1.1` and the Windows installer, the macOS app and the Linux packages are attached to it a few minutes later.
 
 How the parts work (sync, recommendations, Soulseek, file delivery) is described in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 

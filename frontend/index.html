@@ -20,6 +20,7 @@ a{color:var(--blue)}
 :focus-visible{outline:2px solid var(--lime-2);outline-offset:1px}
 
 /* ---------- title bar ---------- */
+body.mac #titlebar{padding-left:78px}
 #titlebar{height:30px;display:flex;align-items:center;gap:8px;padding:0 0 0 10px;
   background:linear-gradient(#5a6b52,#3a4834 55%,#2f3b2a);color:#eaf3df;--wails-draggable:drag;
   border-bottom:1px solid #1c2418;box-shadow:inset 0 1px #ffffff2a}
@@ -671,7 +672,7 @@ en: {
   'act.discogs': 'Discogs: release, wantlist, collection', 'act.slsk': 'Search Soulseek', 'act.manual': 'Manual search: YouTube, SoundCloud, Discogs, Beatport, Bandcamp',
   'act.openDg': 'Open on Discogs', 'act.openBc': 'Open on Bandcamp', 'act.addAfter': 'Add to the tracklist after this track',
   'act.save': 'Save', 'act.show': 'Show', 'act.cancel': 'Cancel', 'act.remove': 'Remove from the list', 'act.removeBtn': 'Remove',
-  'act.folder': 'Folder', 'act.reveal': 'Show in Explorer', 'act.retryCopy': 'Copy again', 'act.findDg': 'Find on Discogs',
+  'act.folder': 'Folder', 'act.reveal': 'Show in folder', 'act.retryCopy': 'Copy again', 'act.findDg': 'Find on Discogs',
   'dg.searching': 'Looking up the release on Discogs…', 'dg.notFound': 'No release found on Discogs. Paste a link:',
   'dg.want': 'Add to wantlist', 'dg.coll': 'Add to collection', 'dg.wrong': 'Wrong release', 'dg.linkPh': 'Discogs release link or number',
   'sim.searching': 'Looking for similar tracks on cosine.club…', 'sim.none': 'cosine.club does not know this track.',
@@ -745,7 +746,7 @@ en: {
   'err.xfer_not_configured': 'Choose how to get files in Settings', 'err.xfer_not_found': 'File not found in the slskd downloads folder',
   'err.xfer_size_mismatch': 'The copied file has the wrong size', 'err.xfer_remote_failed': 'The download failed on slskd',
   'err.sftp_hostkey_changed': 'The SFTP server key changed ({fingerprint}). If that is expected, press Forget next to the server key.',
-  'err.sftp_no_agent': 'No SSH agent found', 'err.secret_store': 'Could not access Windows Credential Manager',
+  'err.sftp_no_agent': 'No SSH agent found', 'err.secret_store': 'Could not access the system keychain',
 },
 ru: {
   'app.tagline': 'помощник диггера: треклисты, вонтлисты, Soulseek',
@@ -772,7 +773,7 @@ ru: {
   'act.discogs': 'Discogs: релиз, вонтлист, коллекция', 'act.slsk': 'Искать на Soulseek', 'act.manual': 'Ручной поиск: YouTube, SoundCloud, Discogs, Beatport, Bandcamp',
   'act.openDg': 'Открыть на Discogs', 'act.openBc': 'Открыть на Bandcamp', 'act.addAfter': 'Добавить в треклист после этого трека',
   'act.save': 'Сохранить', 'act.show': 'Показать', 'act.cancel': 'Отменить', 'act.remove': 'Убрать из списка', 'act.removeBtn': 'Убрать',
-  'act.folder': 'Папка', 'act.reveal': 'Показать в Проводнике', 'act.retryCopy': 'Скопировать снова', 'act.findDg': 'Найти на Discogs',
+  'act.folder': 'Папка', 'act.reveal': 'Показать в папке', 'act.retryCopy': 'Скопировать снова', 'act.findDg': 'Найти на Discogs',
   'dg.searching': 'Ищу релиз на Discogs…', 'dg.notFound': 'Релиз на Discogs не найден. Вставь ссылку сам:',
   'dg.want': 'В вонтлист', 'dg.coll': 'В коллекцию', 'dg.wrong': 'Не тот релиз', 'dg.linkPh': 'ссылка на релиз Discogs или его номер',
   'sim.searching': 'Ищу похожие на cosine.club…', 'sim.none': 'cosine.club не знает этот трек.',
@@ -846,7 +847,7 @@ ru: {
   'err.xfer_not_configured': 'Выбери в настройках, как забирать файлы', 'err.xfer_not_found': 'Файл не найден в папке загрузок slskd',
   'err.xfer_size_mismatch': 'У скопированного файла не тот размер', 'err.xfer_remote_failed': 'Загрузка не удалась на slskd',
   'err.sftp_hostkey_changed': 'Ключ SFTP-сервера изменился ({fingerprint}). Если так и должно быть, нажми «Забыть» рядом с ключом сервера.',
-  'err.sftp_no_agent': 'SSH-агент не найден', 'err.secret_store': 'Нет доступа к Диспетчеру учётных данных Windows',
+  'err.sftp_no_agent': 'SSH-агент не найден', 'err.secret_store': 'Нет доступа к системному хранилищу паролей',
 },
 };
 
@@ -1120,7 +1121,10 @@ let settings={};
 function applySettings(s){settings=s;
   lamp('lDg2',s.discogs_user?'ok':'');lamp('lCos',s.cosine_key?'ok':'');
   $('sNoCfg').hidden=!!s.slsk_ready;
-  $('winBtns').hidden=s.native_frame==='1';$('titlebar').style.setProperty('--wails-draggable',s.native_frame==='1'?'none':'drag');
+  // macOS keeps its own traffic-light buttons over our title bar; elsewhere our buttons unless the system frame is on
+  const mac=s.platform==='darwin',sysFrame=!mac&&s.native_frame==='1';document.body.classList.toggle('mac',mac);
+  $('winBtns').hidden=mac||sysFrame;$('titlebar').style.setProperty('--wails-draggable',sysFrame?'none':'drag');
+  $('nativeFrame').closest('label').hidden=mac;
   showXferNote()}
 function showXferNote(){const s=settings;const dest=s.xfer_dest||s.xfer_dest_default||'';
   if(s.slsk_mode==='builtin'){$('sXfer').textContent=t('slsk.xferBuiltin',{dest:s.slsk_downloads||s.slsk_downloads_default||''});return}

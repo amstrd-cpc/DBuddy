@@ -45,3 +45,6 @@ func bindToParent(p *os.Process) {
 
 // stopProcess ends slskd. It keeps its state in SQLite and copes with being killed.
 func stopProcess(p *os.Process) { p.Kill() }
+
+// stopStale is not needed on Windows: the job object ends slskd with DBuddy.
+func stopStale(string) {}

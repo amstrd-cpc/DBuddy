@@ -3,5 +3,9 @@
 <script>
 // Tell Wails this window can run scripts (otherwise ExecJS stays queued). The background
 // agent then navigates to whatever bandcamp.com page its task needs.
-try { window.chrome.webview.postMessage('wails:runtime:ready'); } catch (e) {}
+try {
+  // WebView2 on Windows, WebKit on macOS and Linux
+  if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('wails:runtime:ready');
+  else window.webkit.messageHandlers.external.postMessage('wails:runtime:ready');
+} catch (e) {}
 </script></body></html>

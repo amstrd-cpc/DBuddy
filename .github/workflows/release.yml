@@ -1,0 +1,133 @@
+name: Release
+
+# Publish a release (or push a tag) like v1.1 or v1.1.0 and this builds DBuddy for
+# Windows, macOS and Linux and attaches everything to the GitHub release of that tag.
+on:
+  push:
+    tags: ['v*']
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and release, e.g. v1.0'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
+
+# a release made in the web UI also pushes its tag: build each tag once
+concurrency:
+  group: release-${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        shell: bash
+        run: |
+          v="${TAG#v}"
+          # app metadata wants three parts: 1.0 -> 1.0.0
+          if [[ "$v" =~ ^[0-9]+\.[0-9]+$ ]]; then v="$v.0"; fi
+          if [[ ! "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "tag $TAG is not vX.Y or vX.Y.Z" >&2; exit 1; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    env:
+      DBUDDY_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.TAG }}' }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@v4
+        with: { node-version: lts/* }
+      - name: Build the installer
+        shell: pwsh
+        run: ./build.ps1 -Installer
+      - name: Name the installer
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem bin -Filter '*installer*.exe' | Select-Object -First 1
+          if (-not $setup) { throw 'no installer in bin' }
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item $setup.FullName "dist/DBuddy-$env:DBUDDY_VERSION-windows-x64-setup.exe"
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: dist/*, if-no-files-found: error }
+
+  macos:
+    needs: version
+    runs-on: macos-14
+    env:
+      DBUDDY_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.TAG }}' }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@v4
+        with: { node-version: lts/* }
+      - name: Build the universal app
+        run: ./build.sh --package
+      - name: Name the packages
+        run: |
+          mkdir dist
+          cp bin/DBuddy.dmg "dist/DBuddy-$DBUDDY_VERSION-macos-universal.dmg"
+          cp bin/DBuddy.zip "dist/DBuddy-$DBUDDY_VERSION-macos-universal.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: macos, path: dist/*, if-no-files-found: error }
+
+  linux:
+    needs: version
+    runs-on: ubuntu-24.04
+    env:
+      DBUDDY_VERSION: ${{ needs.version.outputs.version }}
+      APPIMAGE_EXTRACT_AND_RUN: '1' # the AppImage tools run without FUSE on the runner
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.TAG }}' }
+      - name: Install GTK and WebKitGTK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config file \
+            libgtk-4-dev libwebkitgtk-6.0-dev libwayland-dev
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@v4
+        with: { node-version: lts/* }
+      - name: Build the AppImage and the .deb
+        run: ./build.sh --package
+      - name: Name the packages
+        run: |
+          mkdir dist
+          deb=$(ls bin/*.deb | head -n 1)
+          cp "$deb" "dist/dbuddy_${DBUDDY_VERSION}_amd64.deb"
+          # the AppImage is a bonus: the .deb alone still makes a release
+          appimage=$(ls bin/*.AppImage 2>/dev/null | head -n 1 || true)
+          if [ -n "$appimage" ]; then cp "$appimage" "dist/DBuddy-$DBUDDY_VERSION-linux-x86_64.AppImage"; fi
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: dist/*, if-no-files-found: error }
+
+  release:
+    needs: [version, windows, macos, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - run: ls -la dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: DBuddy ${{ needs.version.outputs.version }}
+          files: dist/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true

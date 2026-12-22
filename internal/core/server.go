@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -406,6 +407,7 @@ func (c *Core) settings() map[string]any {
 	}
 	out["discogs_user"] = user
 	out["xfer_dest_default"] = defaultDest()
+	out["platform"] = runtime.GOOS
 	out["slsk_mode"] = c.slskMode()
 	out["slsk_ready"] = c.slskReady()
 	out["slsk_downloads_default"] = defaultDest()

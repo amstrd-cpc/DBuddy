@@ -53,7 +53,7 @@ type SlskdRunner struct {
 	key      string
 	cmd      *exec.Cmd
 	done     chan struct{} // closed when cmd has exited
-	gen      int // bumped on every stop, so watchers of an old process stand down
+	gen      int           // bumped on every stop, so watchers of an old process stand down
 	fails    int
 	lastFail time.Time
 	wake     chan struct{}
@@ -528,6 +528,7 @@ func (r *SlskdRunner) launch(ctx context.Context, exe string) error {
 		cmd.Stdout, cmd.Stderr = logf, logf
 	}
 	hideWindow(cmd)
+	stopStale(app)
 	if err := cmd.Start(); err != nil {
 		if logf != nil {
 			logf.Close()

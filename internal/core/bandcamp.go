@@ -196,7 +196,8 @@ func wrapTask(t *bcTask) string {
 	target, _ := json.Marshal(t.target)
 	return `(async () => {
   const TASK = '` + t.id + `', TARGET = ` + string(target) + `;
-  const post = m => window.chrome.webview.postMessage('` + bcMsgPrefix + `' + JSON.stringify(Object.assign({task: TASK}, m)));
+  const send = s => window.chrome && window.chrome.webview ? window.chrome.webview.postMessage(s) : window.webkit.messageHandlers.external.postMessage(s);
+  const post = m => send('` + bcMsgPrefix + `' + JSON.stringify(Object.assign({task: TASK}, m)));
   if (!/(^|\.)bandcamp\.com$/.test(location.hostname) && !TARGET) return;
   if (/^\/(login|signup|oauth|forgot)/.test(location.pathname)) { post({type: 'on_login'}); return; }
   const here = location.origin + location.pathname.replace(/\/$/, '');

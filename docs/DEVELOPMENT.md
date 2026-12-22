@@ -18,11 +18,14 @@
 Genres: Discogs genres with metal split out of Rock, plus Bandcamp tags mapped onto the same
 list; styles come from Discogs styles or Bandcamp tags.
 
-## Build (Windows)
+## Build
 
-    powershell -ExecutionPolicy Bypass -File build.ps1 -Run
+    powershell -ExecutionPolicy Bypass -File build.ps1 -Run     # Windows
+    ./build.sh --run                                            # macOS, Linux
 
-`-Installer` also builds an NSIS installer through `wails3 package`. On the first run the script
+`build.ps1 -Installer` also builds the NSIS installer; `build.sh --package` builds the universal
+macOS app (.app, .dmg, .zip) or the Linux .deb and AppImage. `DBUDDY_VERSION=1.2.0` stamps a
+version into the app metadata. On the first run either script
 copies the Wails scaffolding (Taskfile.yml, build\, vite config) from a fresh template. Our own
 files are main.go, internal\core\*, frontend\index.html and frontend\public\bclaunch.html.
 
@@ -36,14 +39,34 @@ own size, bigger sizes are the 48 px one scaled up by whole pixels. They are cop
 `build.ps1 -Installer` finds NSIS (or installs it with winget) and builds a per-user installer that
 needs no administrator rights: `bin\*installer*.exe`.
 
+## Releases
+
+`.github/workflows/release.yml` runs when a release is published (or a `v*` tag is pushed): it
+builds on Windows, macOS (universal) and Ubuntu 24.04 (GTK 4, WebKitGTK 6.0) and attaches the
+installer, .dmg/.zip, .deb and AppImage to the release. `ci.yml` vets for all three systems and
+runs the tests on every push to main.
+
+## Platform notes
+
+- Secrets: Credential Manager (Windows), Keychain (macOS), Secret Service via go-keyring (Linux;
+  without one, a 0600 `secrets.json` in the data folder).
+- Window: frameless with our own title bar on Windows and Linux; on macOS our title bar sits under
+  the system's traffic lights (`MacTitleBarHidden`).
+- Bandcamp pages post to Go through `chrome.webview` (WebView2) or `webkit.messageHandlers.external`
+  (WebKit); the origin check is the same.
+- yt-dlp: the standalone build for each system (`yt-dlp.exe`, `yt-dlp_macos`, `yt-dlp_linux`).
+- Built-in slskd: a job object ends it with DBuddy on Windows; elsewhere a pid file lets the next
+  start stop one left behind by a crash.
+
 ## Data
 
-`%APPDATA%\DBuddy` (an existing `%APPDATA%\Tracklist` folder is taken over on first start):
+`%APPDATA%\DBuddy` on Windows, `~/Library/Application Support/DBuddy` on macOS, `~/.config/DBuddy`
+on Linux (an existing `%APPDATA%\Tracklist` folder is taken over on first start):
 - `dbuddy.db`: SQLite with settings, the search cache, the library and delivery jobs
 - `app.log`, `yt-dlp.exe`, `webview\` (WebView2 profile: localStorage, YouTube cookies, Bandcamp session)
 
-Credentials (Discogs token, cosine key, slskd key, HTTP and SFTP passwords) are kept in
-Windows Credential Manager as `DBuddy/<name>`, never in the database.
+Credentials (Discogs token, cosine key, slskd key, HTTP and SFTP passwords, Soulseek password)
+are kept in the system's credential store as `DBuddy/<name>`, never in the database.
 
 ## Interface language
 
@@ -73,8 +96,8 @@ Settings → Soulseek → Client:
 - **Built-in** (default for new installs): DBuddy downloads slskd (github.com/slskd/slskd, AGPL-3.0)
   from its GitHub releases on first use into `%APPDATA%\DBuddy\slskd`, checks for a newer release
   once a day, and runs it hidden, listening on 127.0.0.1 only with a fresh API key each start.
-  It stops with DBuddy (a Windows job object also covers crashes). Only the Soulseek username and
-  password are needed (the password is kept in Credential Manager and handed over through the
+  It stops with DBuddy (on Windows a job object also covers crashes). Only the Soulseek username and
+  password are needed (the password is kept in the credential store and handed over through the
   environment, never written to slskd.yml). Downloads go straight into the chosen folder.
   The listening port (default 50300, TCP) helps if forwarded on the router but is not required.
 - **My own slskd server**: address and API key (slskd.yml: web.authentication.api_keys), plus the

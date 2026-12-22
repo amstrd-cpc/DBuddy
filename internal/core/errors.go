@@ -54,7 +54,7 @@ var userErrorText = map[string]string{
 	"xfer_remote_failed":      "the download failed on slskd",
 	"sftp_hostkey_changed":    "the SFTP server key changed",
 	"sftp_no_agent":           "no SSH agent found",
-	"secret_store":            "could not access Windows Credential Manager",
+	"secret_store":            "could not access the system keychain",
 }
 
 func (e *UserError) Error() string {

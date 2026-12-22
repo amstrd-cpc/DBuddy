@@ -18,7 +18,24 @@ import (
 	"time"
 )
 
-const ytdlpURL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
+const ytdlpReleases = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/"
+
+// ytdlpAsset is the standalone yt-dlp build for this system ("" where there is none).
+func ytdlpAsset() string {
+	switch runtime.GOOS + "/" + runtime.GOARCH {
+	case "windows/amd64", "windows/386":
+		return "yt-dlp.exe"
+	case "windows/arm64":
+		return "yt-dlp_arm64.exe"
+	case "darwin/amd64", "darwin/arm64":
+		return "yt-dlp_macos" // universal
+	case "linux/amd64":
+		return "yt-dlp_linux"
+	case "linux/arm64":
+		return "yt-dlp_linux_aarch64"
+	}
+	return ""
+}
 
 // YtDlp downloads yt-dlp at startup, self-updates daily and runs searches.
 type YtDlp struct {
@@ -104,12 +121,13 @@ func (p progress) Write(b []byte) (int, error) {
 }
 
 func (y *YtDlp) download() error {
-	if runtime.GOOS != "windows" {
-		return fmt.Errorf("automatic download is Windows-only; put yt-dlp at %s", y.path)
+	asset := ytdlpAsset()
+	if asset == "" {
+		return fmt.Errorf("no yt-dlp build for %s/%s; put yt-dlp at %s", runtime.GOOS, runtime.GOARCH, y.path)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, "GET", ytdlpURL, nil)
+	req, _ := http.NewRequestWithContext(ctx, "GET", ytdlpReleases+asset, nil)
 	req.Header.Set("User-Agent", UA)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -132,6 +150,10 @@ func (y *YtDlp) download() error {
 		err = cerr
 	}
 	if err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	if err := os.Chmod(tmp, 0o755); err != nil {
 		os.Remove(tmp)
 		return err
 	}

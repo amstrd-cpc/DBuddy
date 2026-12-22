@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -36,13 +37,13 @@ func main() {
 	if err != nil {
 		log.Fatalf("database: %v", err)
 	}
-	c.YT.Start()          // yt-dlp is fetched at startup, not on the first search
-	c.Xfer.Start()        // brings finished slskd downloads to this computer
-	c.Lists.Start()       // Soulseek lookups for "Download all" in playlists
-	c.Recs.Start()        // recommendation engine
+	c.YT.Start()           // yt-dlp is fetched at startup, not on the first search
+	c.Xfer.Start()         // brings finished slskd downloads to this computer
+	c.Lists.Start()        // Soulseek lookups for "Download all" in playlists
+	c.Recs.Start()         // recommendation engine
 	c.CosinePoller.Start() // follows links sent to cosine.club for analysis
-	c.Bandcamp.AutoSync() // background Bandcamp sync, when Bandcamp was synced before
-	c.Slskd.Start()       // built-in Soulseek client, when chosen in Settings
+	c.Bandcamp.AutoSync()  // background Bandcamp sync, when Bandcamp was synced before
+	c.Slskd.Start()        // built-in Soulseek client, when chosen in Settings
 	defer c.Slskd.Stop()
 
 	api := c.Handler()
@@ -87,13 +88,17 @@ func main() {
 	// Frameless window: the UI draws its own title bar. If that misbehaves,
 	// Settings has "Use the system window frame" (applies after a restart).
 	mainWin := app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Name:             "main",
-		Title:            "DBuddy",
-		Width:            1400,
-		Height:           900,
-		MinWidth:         1000,
-		MinHeight:        640,
-		Frameless:        c.DB.Cfg("native_frame") != "1",
+		Name:      "main",
+		Title:     "DBuddy",
+		Width:     1400,
+		Height:    900,
+		MinWidth:  1000,
+		MinHeight: 640,
+		// macOS: our title bar under the system's traffic lights; elsewhere frameless unless the user asked for the system frame
+		Frameless: runtime.GOOS != "darwin" && c.DB.Cfg("native_frame") != "1",
+		Mac: application.MacWindow{
+			TitleBar: application.MacTitleBarHidden,
+		},
 		BackgroundColour: application.NewRGB(201, 207, 195),
 		URL:              "/",
 	})

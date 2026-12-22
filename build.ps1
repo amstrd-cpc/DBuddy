@@ -1,4 +1,4 @@
-﻿# build.ps1 - builds DBuddy (Go + Wails v3) for Windows.
+﻿# build.ps1 - builds DBuddy (Go + Wails v3) for Windows. macOS and Linux: build.sh.
 # Run from the project folder:  powershell -ExecutionPolicy Bypass -File build.ps1
 # Switches: -Installer (or -NSIS) also builds an NSIS installer; -Run starts the exe after the build.
 [CmdletBinding()]   # unknown switches are an error instead of being ignored
@@ -47,6 +47,16 @@ if (-not (Test-Path (Join-Path $root 'Taskfile.yml'))) {
     Push-Location $root
     try { & wails3 task common:update:build-assets; if ($LASTEXITCODE -ne 0) { Write-Warning 'Could not update the exe metadata; the template defaults will be used.' } }
     finally { Pop-Location; $global:LASTEXITCODE = 0 }
+}
+
+# Release builds stamp their version (from the git tag) into the exe and installer.
+if ($env:DBUDDY_VERSION) {
+    $cfg = Join-Path $root 'build\config.yml'
+    $t = [IO.File]::ReadAllText($cfg)
+    $t = [regex]::Replace($t, '(?m)^(\s+)version: ".*?"', ('$1version: "' + $env:DBUDDY_VERSION + '"'))
+    [IO.File]::WriteAllText($cfg, $t, (New-Object Text.UTF8Encoding $false))
+    Push-Location $root
+    try { Run wails3 @('task', 'common:update:build-assets') } finally { Pop-Location }
 }
 
 # 2. App icon. assets\appicon.png is the big picture; assets\icon.ico has hand-made small sizes.
