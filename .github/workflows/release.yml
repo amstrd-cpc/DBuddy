@@ -1,10 +1,9 @@
 name: Release
 
-# Publish a release (or push a tag) like v1.1 or v1.1.0 and this builds DBuddy for
-# Windows, macOS and Linux and attaches everything to the GitHub release of that tag.
+# Publish a release with a tag like v1.1 or v1.1.0 and this builds DBuddy for
+# Windows, macOS and Linux and attaches everything to that release.
+# (No trigger on tag pushes: publishing a release also pushes its tag, which ran it twice.)
 on:
-  push:
-    tags: ['v*']
   release:
     types: [published]
   workflow_dispatch:
@@ -19,7 +18,7 @@ permissions:
 env:
   TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
 
-# a release made in the web UI also pushes its tag: build each tag once
+# build each tag once
 concurrency:
   group: release-${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
   cancel-in-progress: true
