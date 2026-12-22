@@ -17,6 +17,9 @@ permissions:
 
 env:
   TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
+  # a published release builds its own tag; a manual run builds the branch it was started
+  # from (so build fixes made after the tag still apply) and attaches the result to the tag
+  SRC: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.release.tag_name }}
 
 # build each tag once
 concurrency:
@@ -45,7 +48,7 @@ jobs:
       DBUDDY_VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v5
-        with: { ref: '${{ env.TAG }}' }
+        with: { ref: '${{ env.SRC }}' }
       - uses: actions/setup-go@v6
         with: { go-version-file: go.mod }
       - uses: actions/setup-node@v5
@@ -70,7 +73,7 @@ jobs:
       DBUDDY_VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v5
-        with: { ref: '${{ env.TAG }}' }
+        with: { ref: '${{ env.SRC }}' }
       - uses: actions/setup-go@v6
         with: { go-version-file: go.mod }
       - uses: actions/setup-node@v5
@@ -93,7 +96,7 @@ jobs:
       APPIMAGE_EXTRACT_AND_RUN: '1' # the AppImage tools run without FUSE on the runner
     steps:
       - uses: actions/checkout@v5
-        with: { ref: '${{ env.TAG }}' }
+        with: { ref: '${{ env.SRC }}' }
       - name: Install GTK and WebKitGTK
         run: |
           sudo apt-get update
