@@ -34,13 +34,16 @@ os=$(uname -s)
 if [ ! -f Taskfile.yml ]; then
   echo '==> Copying Wails scaffolding from the template'
   tmp=$(mktemp -d)
-  (cd "$tmp" && wails3 init -n dbuddy -t vanilla -skipgomodtidy >/dev/null)
+  (cd "$tmp" && wails3 init -n dbuddy -t vanilla -skipgomodtidy)
   # keep our main.go, go.mod and index.html; the template's demo service is not needed
   (cd "$tmp/dbuddy" && find . -type f \
       ! -name main.go ! -name greetservice.go ! -name go.mod ! -name go.sum ! -path './frontend/index.html' ! -path './.git/*' \
       -print0) | while IFS= read -r -d '' f; do
-    mkdir -p "$(dirname "$f")"
-    cp -n "$tmp/dbuddy/$f" "$f"
+    # our files win; macOS cp -n fails when the target exists, so test first
+    if [ ! -e "$f" ]; then
+      mkdir -p "$(dirname "$f")"
+      cp "$tmp/dbuddy/$f" "$f"
+    fi
   done
   rm -rf "$tmp"
   cfg=build/config.yml
